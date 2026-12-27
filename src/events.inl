@@ -1,3 +1,6 @@
+ static const wchar_t* projectURL(int id){
+  return id==AuthorLink?L"https://kitxwa.com/":L"https://kitxwa.com/support";
+ }
  void open(fs::path f,bool select=false){
   if(!fs::exists(f)){notify(ncLang::pick(L"Файл недоступен",L"File unavailable"),true);scan();return;}
   auto param=L"/select,\""+f.wstring()+L"\"";
@@ -73,8 +76,8 @@
   }
   if(id==SortClips){openSheet(id);return;}
   if(id==AuthorLink||id==AuthorCredit||id==AboutLink){
-   if(!testing&&(INT_PTR)ShellExecuteW(h,L"open",L"https://kitxwa.com/",nullptr,nullptr,SW_SHOWNORMAL)<=32)
-    notify(ncLang::pick(L"Откройте kitxwa.com в браузере",L"Open kitxwa.com in your browser"),true);
+   if(!testing&&(INT_PTR)ShellExecuteW(h,L"open",projectURL(id),nullptr,nullptr,SW_SHOWNORMAL)<=32)
+    notify(std::wstring(ncLang::pick(L"Откройте в браузере ",L"Open in your browser "))+projectURL(id),true);
    return;
   }
   if(id==QuickBtn){toggleQuick();return;}

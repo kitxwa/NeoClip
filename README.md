@@ -66,7 +66,7 @@ Select **English** in the installer or open **Settings → EN**. Use **Alt+F8** 
 
 ## Установка на Windows x64
 
-Для готовой сборки используй **NeoClip_Setup.exe** из раздела **Releases** этого репозитория, когда выпуск опубликован. До публикации можно собрать приложение из исходников.
+[Скачать для Windows x64 / Download for Windows x64](https://github.com/kitxwa/NeoClip/releases/latest/download/NeoClip_Setup.exe) · [Поддержать проект / Support the project](https://kitxwa.com/support)
 
 Все компоненты уже в установщике. Выбери папку, отметь нужные параметры и нажми **Установить**. Интернет и отдельная установка OBS не нужны.
 
@@ -95,4 +95,4 @@ Select **English** in the installer or open **Settings → EN**. Use **Alt+F8** 
 
 ## Лицензия
 
-© 2026 [Kitxwa](https://kitxwa.com/). Код NeoClip распространяется по [GNU GPL версии 2](COPYING) (SPDX `GPL-2.0-only`), без гарантий. NeoClip — независимый проект на базе libobs. Сторонние компоненты сохраняют свои лицензии.
+© 2026 [Kitxwa](https://kitxwa.com/). Код NeoClip распространяется по [GNU GPL версии 2 или более поздней](COPYING) (SPDX `GPL-2.0-or-later`), без гарантий. NeoClip — независимый проект на базе libobs. Сборка с FFmpeg распространяется на условиях [GPLv3](tools/notices/GPL-3.0.txt). Сторонние компоненты сохраняют свои лицензии. См. [исходники и лицензии](THIRD-PARTY.txt).

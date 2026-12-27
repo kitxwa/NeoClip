@@ -27,12 +27,13 @@
   p.fade(x+w-52,y+4,52,27,13.5f,tint(tint(0xff454557,0xff61616a,a),tint(accent,white,.10f*a),b),tint(0xff444451,violet()?0xff7436ef:tint(accent,rail,.26f),b),25);
   p.circle(x+w-38+24*b,y+18.5,11,opacity(black,.20f));p.circle(x+w-38+24*b,y+17.5,10.5f+.5f*a-d,white);
  }
- void authorMark(Canvas&p,int x,int y,int id=AuthorCredit){
-  float t=motion.value(id,hover(id)?1.f:0.f,120);
-  hit(id,x-6,y-5,134,41);
-  p.rect(x-6,y-5,134,41,9,opacity(accent,.10f*t));
-  p.signature(x+6,y+9,96,tint(muted,white,t),tint(tint(muted,white,.40f),accent,t));
-  p.icon(0xe8a7,x+114+t*2,y+16-t*2,tint(muted,accent,t),11);
+ void supportButton(Canvas&p,int x,int y,int id=AuthorCredit){
+  float t=motion.value(id,hover(id)?1.f:0.f,150);
+  hit(id,x,y,192,42);
+  p.rect(x,y,192,42,10,opacity(accent,.09f+.1f*t));
+  p.icon(0xeb51,x+17,y+21,tint(accent,white,t),15);
+  p.txt(ncLang::pick(L"Поддержать проект",L"Support the project"),x+31,y,137,42,14,tint(white,accent,t),0,true);
+  p.icon(0xe8a7,x+175+t*2,y+21-t*2,tint(muted,accent,t),12);
  }
  void top(Canvas&p){
   p.rect(0,0,W,72,0,rail);
@@ -139,7 +140,7 @@
   bool frozen=(locked()&&page!=KeysPage&&page!=ThemePage&&page!=GeneralPage&&page!=FpsPage);
   if(page!=GeneralPage){
    p.line(116,546,396,546,border);
-   authorMark(p,109,563);
+   supportButton(p,109,558);
    p.txt(L"1.0",316,562,72,35,16,muted,2);
   }
   p.icon(frozen?0xe72e:0xe73e,122,632,frozen?muted:green,16);
@@ -216,7 +217,7 @@
    toggle(p,ToggleTray,ncLang::pick(L"Сворачивать в трей при входе в Windows",L"Minimize to tray at sign-in"),284,277,658,c.startHidden,true,0xe8a7);
    p.line(284,334,943,334,border);
    toggle(p,AutoUpdates,ncLang::pick(L"Автообновление при выходе",L"Auto-update on exit"),284,346,658,c.autoUpdates,true,0xe895);
-   p.txt(L"NeoClip   1.0",284,403,260,36,19,accent,0,true);authorMark(p,798,405,AboutLink);
+   p.txt(L"NeoClip   1.0",284,403,260,36,19,accent,0,true);supportButton(p,751,400,AboutLink);
    button(p,CheckUpdate,updating?ncLang::pick(L"Проверяю…",L"Checking…"):updateReady?ncLang::pick(L"Обновить и выйти",L"Update and exit"):ncLang::pick(L"Проверить обновления",L"Check for updates"),470,400,272,42,false,canUpdate()&&!updating);
    toggle(p,QuietAlert,ncLang::pick(L"Предупреждать, если долго нет звука",L"Warn about prolonged silence"),284,459,658,c.audioWarnings,true,0xe7f4);
    toggle(p,PreviewSetting,ncLang::pick(L"Предпросмотр на главной",L"Home screen preview"),284,511,658,c.preview,true,0xe7f4);

@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 7 · Поддержка проекта / Project support
+
+В настройках появилась кнопка «Поддержать проект». Подпись под названием по-прежнему открывает сайт автора.
+
+Settings now includes a “Support the project” button. The credit below the app name still opens the developer’s homepage.
+
 ## Ревизия 6 · RU / EN
 
 Язык выбирается при установке и в настройках. Можно переключаться во время записи. Язык сохраняется отдельно от параметров захвата.

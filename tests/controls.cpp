@@ -48,6 +48,8 @@ int main(){
    clickAt(int(it->x+it->w*.5),int(it->y+it->h*.5),id);
   };
   auto esc=[&]{SendMessageW(h,WM_KEYDOWN,VK_ESCAPE,0);};
+  check(std::wstring(a.projectURL(AuthorLink))==L"https://kitxwa.com/","homepage");
+  for(int id:{AuthorCredit,AboutLink})check(std::wstring(a.projectURL(id))==L"https://kitxwa.com/support","support URL");
   press(AuthorLink);check(a.tab==MainTab,"author link changed tabs");
   for(int id:{SlideSystem,SlideVoice}){
    auto target=std::find_if(a.targets.begin(),a.targets.end(),[&](auto &v){return v.id==id;});
