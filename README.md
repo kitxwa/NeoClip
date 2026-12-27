@@ -2,9 +2,10 @@
 
 <img src="docs/images/NeoClip.svg" width="72" alt="">
 
-# NeoClip
+# NeoClip 1.0
 
 **Запись экрана и мгновенный повтор для Windows**
+**Screen recording and instant replay for Windows**
 
 Включи повтор до игры. После удачного момента нажми <kbd>Alt</kbd> + <kbd>F10</kbd>.  
 Клип сохранится в MP4, а повтор продолжит работать.
@@ -14,6 +15,12 @@
 ![Главное окно NeoClip в теме Ультрафиолет](docs/images/ultraviolet.png)
 
 </div>
+
+## Русский / English
+
+Выбери язык вверху установщика или переключи **RU / EN** в настройках NeoClip. Язык меняется сразу, в том числе в панели Alt+Z. Запись и повтор продолжаются.
+
+Select **English** in the installer or open **Settings → EN**. Use **Alt+F8** to enable instant replay and **Alt+F10** to save a clip. **Alt+F9** starts or stops recording. Press **Alt+Z** for quick controls. The offline installer includes all capture components.
 
 ## Первый клип
 

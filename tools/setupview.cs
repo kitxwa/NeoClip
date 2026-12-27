@@ -30,11 +30,13 @@ sealed class SetupView:Form {
  string location;
  Label heading,details;
  TextBox path;
- Button select,primary,back;
+ Button select,primary,back,ru,en;
+ bool picked;
  bool busy,done;
  readonly BackgroundWorker worker=new BackgroundWorker();
  readonly ToolTip hint=new ToolTip();
  public SetupView(string dest,string current,Action<string,bool> run){
+  Lang.Load(dest);
   location=dest;folder=current;install=run;
   Text="NeoClip";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
   IntPtr logo=LoadImage(Marshal.GetHINSTANCE(typeof(SetupView).Module),new IntPtr(32512),1,48,48,0x8000);
@@ -44,21 +46,24 @@ sealed class SetupView:Form {
   MaximizeBox=false;DoubleBuffered=true;
   AutoScaleDimensions=new SizeF(96f,96f);AutoScaleMode=AutoScaleMode.Dpi;
   ClientSize=new Size(520,388);
-  LabelAt("NeoClip",88,22,203,43,20,true,ForeColor);
-  var version=LabelAt("1.0",346,30,144,26,10,false,Color.FromArgb(198,166,255));
+  LabelAt("NeoClip",88,22,127,43,20,true,ForeColor);
+  var version=LabelAt("1.0",216,32,39,26,10,false,Color.FromArgb(198,166,255));
   version.TextAlign=ContentAlignment.MiddleRight;
+  ru=ActionAt("Русский",280,23,105,36,false,(s,e)=>SwitchLanguage(false));
+  en=ActionAt("English",390,23,100,36,false,(s,e)=>SwitchLanguage(true));
+  ru.TabIndex=6;en.TabIndex=7;
   heading=LabelAt("",28,94,462,33,15,true,ForeColor);
   details=LabelAt("",29,129,462,43,10,false,Soft);
   path=new TextBox{TabStop=false,ReadOnly=true,BorderStyle=BorderStyle.None,ForeColor=ForeColor,BackColor=Surface,Font=new Font("Segoe UI",10f)};
   path.SetBounds(44,187,315,24);Controls.Add(path);
-  select=ActionAt("Изменить",380,176,110,42,false,Choose);
-  desktop=Option("Создать ярлык на рабочем столе",232,2);
-  login=Option("Запускать вместе с Windows",264,3);
-  back=ActionAt("Отмена",192,318,108,43,false,(s,e)=>Close());
+  select=ActionAt(Lang.T("Изменить","Change"),380,176,110,42,false,Choose);
+  desktop=Option(Lang.T("Создать ярлык на рабочем столе","Create a desktop shortcut"),232,2);
+  login=Option(Lang.T("Запускать вместе с Windows","Start with Windows"),264,3);
+  back=ActionAt(Lang.T("Отмена","Cancel"),192,318,108,43,false,(s,e)=>Close());
   primary=ActionAt("",312,318,178,43,true,Proceed);
   var credit=ActionAt("",24,320,94,38,false,(s,e)=>{
    try{Process.Start(new ProcessStartInfo("https://kitxwa.com/"){UseShellExecute=true});}
-   catch(Win32Exception){MessageBox.Show(this,"Откройте kitxwa.com в браузере.","NeoClip");}
+   catch(Win32Exception){MessageBox.Show(this,Lang.T("Откройте kitxwa.com в браузере.","Open kitxwa.com in your browser."),"NeoClip");}
   });
   credit.AccessibleName="made by Kitxwa";
   credit.Paint+=(s,e)=>DrawCredit(e.Graphics,credit.ClientSize);
@@ -71,12 +76,14 @@ sealed class SetupView:Form {
   worker.RunWorkerCompleted+=(s,e)=>{
    busy=false;UseWaitCursor=false;primary.Enabled=back.Enabled=true;
    if(e.Error!=null){
-    desktop.Visible=login.Visible=true;select.Enabled=true;MessageBox.Show(this,e.Error.Message,"NeoClip",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;
+    ru.Enabled=en.Enabled=true;RefreshLabels();desktop.Visible=login.Visible=true;select.Enabled=true;MessageBox.Show(this,e.Error.Message,"NeoClip",MessageBoxButtons.OK,MessageBoxIcon.Warning);return;
    }
-   done=true;Text="NeoClip";heading.Text="Всё готово";
+   done=true;Text="NeoClip";heading.Text=Lang.T("Всё готово","All set");
    desktop.Visible=login.Visible=false;
+   ru.Visible=en.Visible=false;
    details.Text=ApplyOptions();
-   primary.Text="Запустить NeoClip";back.Text="Готово";select.Visible=false;
+   if(!Lang.Save(location))details.Text=Lang.T("Приложение установлено. Выберите язык в настройках.","Installed. Select your language in Settings.");
+   primary.Text=Lang.T("Запустить NeoClip","Launch NeoClip");back.Text=Lang.T("Готово","Done");select.Visible=false;
    path.Width=ClientSize.Width-2*path.Left;Invalidate();
   };
   FormClosing+=(s,e)=>{if(busy&&e.CloseReason==CloseReason.UserClosing)e.Cancel=true;};
@@ -158,7 +165,7 @@ sealed class SetupView:Form {
     login.Enabled=value==null||login.Checked;
    }
   }catch(Exception){}
-  hint.SetToolTip(login,login.Enabled?"":"Автозапуск недоступен или занят другой копией NeoClip.");
+  hint.SetToolTip(login,login.Enabled?"":Lang.T("Автозапуск недоступен или занят другой копией NeoClip.","Startup is unavailable or used by another NeoClip installation."));
  }
  string ApplyOptions(){
   bool ok=StartMenu.Register(location,Environment.GetFolderPath(Environment.SpecialFolder.Programs));
@@ -179,20 +186,34 @@ sealed class SetupView:Form {
     }else if(login.Checked&&!Mine(value as string))ok=false;
    }
   }catch(Exception){ok=false;}
-  return ok?"NeoClip установлен. Открыть его можно через меню «Пуск».":"NeoClip установлен. Проверьте ярлыки и автозапуск в Windows.";
+  return ok?Lang.T("NeoClip установлен. Открыть его можно через меню «Пуск».","NeoClip is installed. Open it from the Start menu."):Lang.T("NeoClip установлен. Проверьте ярлыки и автозапуск в Windows.","NeoClip installed. Check your Windows shortcuts and startup settings.");
  }
  void RefreshPath(){
   bool update=File.Exists(Path.Combine(location,"NeoClip.exe"));
   path.Text=location;hint.SetToolTip(path,location);
-  primary.Text=update?"Обновить":"Установить";
-  heading.Text=update?"Обновление NeoClip":"Установка NeoClip";
-  details.Text=update?"Клипы и настройки сохранятся.":"Выберите папку для установки.";
+  RefreshLabels();
   ReadOptions(update);
   select.Enabled=true;
  }
+ void SwitchLanguage(bool english){
+  if(busy||done)return;
+  Lang.English=english;picked=true;RefreshLabels();
+ }
+ void RefreshLabels(){
+  bool update=File.Exists(Path.Combine(location,"NeoClip.exe"));
+  ru.BackColor=Lang.English?Surface:Violet;en.BackColor=Lang.English?Violet:Surface;
+  select.Text=Lang.T("Изменить","Change");
+  desktop.Text=Lang.T("Создать ярлык на рабочем столе","Create a desktop shortcut");
+  login.Text=Lang.T("Запускать вместе с Windows","Start with Windows");
+  back.Text=Lang.T("Отмена","Cancel");
+  hint.SetToolTip(login,login.Enabled?"":Lang.T("Автозапуск недоступен или занят другой копией NeoClip.","Startup unavailable or used by another copy of NeoClip."));
+  primary.Text=update?Lang.T("Обновить","Update"):Lang.T("Установить","Install");
+  heading.Text=update?Lang.T("Обновление NeoClip","Update NeoClip"):Lang.T("Установка NeoClip","Install NeoClip");
+  details.Text=update?Lang.T("Клипы и настройки сохранятся.","Your clips and settings will be kept."):Lang.T("Выберите папку для установки.","Choose an installation folder.");
+ }
  void Choose(object sender,EventArgs e){
   using(var pick=new FolderBrowserDialog()){
-   pick.Description="Выберите папку для NeoClip или укажите уже установленную копию.";
+   pick.Description=Lang.T("Выберите папку для NeoClip или укажите уже установленную копию.","Choose a folder for NeoClip or select an existing installation.");
    pick.SelectedPath=location;
    if(pick.ShowDialog(this)!=DialogResult.OK)return;
    string parent=pick.SelectedPath;
@@ -201,6 +222,7 @@ sealed class SetupView:Form {
     using(var entries=Directory.EnumerateFileSystemEntries(parent).GetEnumerator())
      location=File.Exists(Path.Combine(parent,"NeoClip.exe"))||!entries.MoveNext()?parent:FindInstall(parent,folder);
    }catch(Exception err){MessageBox.Show(this,err.Message,"NeoClip");return;}
+   if(!picked)Lang.Load(location);
    RefreshPath();
    if(!File.Exists(Path.Combine(location,"NeoClip.exe"))){
     desktop.Checked=keepDesktop;
@@ -217,8 +239,9 @@ sealed class SetupView:Form {
    return;
   }
   desktop.Visible=login.Visible=false;
+  ru.Enabled=en.Enabled=false;
   busy=true;select.Enabled=primary.Enabled=back.Enabled=false;UseWaitCursor=true;
-  primary.Text="Устанавливаем…";details.Text="Распаковываем и проверяем файлы NeoClip.";worker.RunWorkerAsync();
+  primary.Text=Lang.T("Устанавливаем…","Installing…");details.Text=Lang.T("Распаковываем и проверяем файлы NeoClip.","Extracting and verifying NeoClip files.");worker.RunWorkerAsync();
  }
  protected override void Dispose(bool disposing){
   if(disposing){foreach(var path in stamp)path.Dispose();if(header!=null)header.Dispose();worker.Dispose();hint.Dispose();}base.Dispose(disposing);

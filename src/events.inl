@@ -1,17 +1,17 @@
  void open(fs::path f,bool select=false){
-  if(!fs::exists(f)){notify(L"Файл недоступен",true);scan();return;}
+  if(!fs::exists(f)){notify(ncLang::pick(L"Файл недоступен",L"File unavailable"),true);scan();return;}
   auto param=L"/select,\""+f.wstring()+L"\"";
   wchar_t sys[MAX_PATH];GetWindowsDirectoryW(sys,MAX_PATH);auto exe=fs::path(sys)/L"explorer.exe";
-  if((INT_PTR)ShellExecuteW(h,L"open",select?exe.c_str():f.c_str(),select?param.c_str():nullptr,nullptr,SW_SHOW)<=32)notify(L"Не удалось открыть файл",true);
+  if((INT_PTR)ShellExecuteW(h,L"open",select?exe.c_str():f.c_str(),select?param.c_str():nullptr,nullptr,SW_SHOW)<=32)notify(ncLang::pick(L"Не удалось открыть файл",L"Could not open file"),true);
  }
  void diagnostic(){
   PROCESS_MEMORY_COUNTERS pm{};GetProcessMemoryInfo(GetCurrentProcess(),&pm,sizeof(pm));
   auto [w,ht]=c.size();
-  auto txt=L"NeoClip 1.0 • kitxwa • libobs "+wide(obs_get_version_string())+L"\r\n"+encoderName()+L" / "+codec()+L" / "+num(c.bitrate)+L" Мбит/с\r\n"+num(w)+L"×"+num(ht)+L" @ "+num(c.fps)+L" FPS\r\n"+(c.byWindow?L"Окно":L"Монитор")+L", метод "+num(s.method)+L"\r\nFPS рендера "+num(int(s.fps+.5))+L", кадры "+num(s.frames)+L", пропуски рендера "+num(s.lag)+L"\r\nПамять процесса "+num(int(pm.WorkingSetSize>>20))+L" МБ\r\nБуфер "+clockText(int(s.age))+L" / "+clockText(c.seconds)+L"\r\n";
-  txt+=L"Система "+num(c.system)+L", микрофон "+num(c.mic)+L", микс "+num(c.mix)+L", дорожек в последнем MP4 "+num(s.audioCount)+L"\r\n";
-  txt+=L"Моно микрофона "+num(c.micMono)+L", только новые кадры "+num(c.separate)+L", счётчик FPS "+num(c.fpsHud)+L", режим FPS "+num(c.fpsMode)+L", код DXGI "+num(int(presents.error.load()))+L"\r\n";
+  auto txt=L"NeoClip 1.0 • kitxwa • libobs "+wide(obs_get_version_string())+L"\r\n"+encoderName()+L" / "+codec()+L" / "+num(c.bitrate)+ncLang::pick(L" Мбит/с\r\n",L" Mbps\r\n")+num(w)+L"×"+num(ht)+L" @ "+num(c.fps)+L" FPS\r\n"+(c.byWindow?ncLang::pick(L"Окно",L"Window"):ncLang::pick(L"Монитор",L"Monitor"))+ncLang::pick(L", метод ",L", method ")+num(s.method)+ncLang::pick(L"\r\nFPS рендера ",L"\r\nRender FPS ")+num(int(s.fps+.5))+ncLang::pick(L", кадры ",L", frames ")+num(s.frames)+ncLang::pick(L", пропуски рендера ",L", missed frames ")+num(s.lag)+ncLang::pick(L"\r\nПамять процесса ",L"\r\nProcess memory ")+num(int(pm.WorkingSetSize>>20))+ncLang::pick(L" МБ\r\nБуфер ",L" MB\r\nBuffer ")+clockText(int(s.age))+L" / "+clockText(c.seconds)+L"\r\n";
+  txt+=ncLang::pick(L"Система ",L"System ")+num(c.system)+ncLang::pick(L", микрофон ",L", microphone ")+num(c.mic)+ncLang::pick(L", микс ",L", mix ")+num(c.mix)+ncLang::pick(L", дорожек в последнем MP4 ",L", tracks in last MP4 ")+num(s.audioCount)+L"\r\n";
+  txt+=ncLang::pick(L"Моно микрофона ",L"Mono microphone ")+num(c.micMono)+ncLang::pick(L", только новые кадры ",L", new frames only ")+num(c.separate)+ncLang::pick(L", счётчик FPS ",L", FPS counter ")+num(c.fpsHud)+ncLang::pick(L", режим FPS ",L", FPS mode ")+num(c.fpsMode)+ncLang::pick(L", код DXGI ",L", DXGI code ")+num(int(presents.error.load()))+L"\r\n";
   if(OpenClipboard(h)){size_t len=(txt.size()+1)*2;auto mem=GlobalAlloc(GMEM_MOVEABLE,len);
-   if(mem){if(auto p=GlobalLock(mem)){memcpy(p,txt.c_str(),len);GlobalUnlock(mem);EmptyClipboard();if(SetClipboardData(CF_UNICODETEXT,mem))notify(L"Диагностика скопирована");else GlobalFree(mem);}else GlobalFree(mem);}CloseClipboard();}
+   if(mem){if(auto p=GlobalLock(mem)){memcpy(p,txt.c_str(),len);GlobalUnlock(mem);EmptyClipboard();if(SetClipboardData(CF_UNICODETEXT,mem))notify(ncLang::pick(L"Диагностика скопирована",L"Diagnostics copied"));else GlobalFree(mem);}else GlobalFree(mem);}CloseClipboard();}
  }
  void sizeToScreen(UINT dpi=0,const RECT*requested=nullptr,bool warn=true){
   if(!h||testing||IsIconic(h))return;
@@ -25,7 +25,7 @@
   LONG x=std::clamp((r.left+r.right-w)/2,a.left,a.right-w);
   LONG y=std::clamp((r.top+r.bottom-ht)/2,a.top,a.bottom-ht);
   SetWindowPos(h,nullptr,x,y,w,ht,SWP_NOACTIVATE|SWP_NOZORDER);
-  if(warn&&wanted>k+.001)notify(L"Размер окна ограничен рабочей областью экрана.");
+  if(warn&&wanted>k+.001)notify(ncLang::pick(L"Размер окна ограничен рабочей областью экрана.",L"Window size is limited by the screen work area."));
  }
  bool focusKey(UINT vk,bool repeat){
   if(sheet||keyEdit>=0||down||dragging||searching||(quick&&IsWindowVisible(quick)))return false;
@@ -63,10 +63,18 @@
   if(leaving||recycling)return;
   if(keyEdit>=0){keyEdit=-1;hotkeys();}
   if(id!=PlayPause&&id!=PreviewAudio&&player.active)player.stop();
+  if(id==LanguageRU||id==LanguageEN){
+   bool en=id==LanguageEN;
+   if(en==ncLang::english.load())return;
+   if(!c.setLanguage(en)){notify(ncLang::pick(L"Не удалось сохранить язык",L"Could not save language"),true);return;}
+   profiles=profileList();trayState=-1;syncTray();qKey.clear();hud.shown=0;
+   if(quick&&IsWindowVisible(quick))quickRefresh();
+   cue();redraw();return;
+  }
   if(id==SortClips){openSheet(id);return;}
   if(id==AuthorLink||id==AuthorCredit||id==AboutLink){
    if(!testing&&(INT_PTR)ShellExecuteW(h,L"open",L"https://kitxwa.com/",nullptr,nullptr,SW_SHOWNORMAL)<=32)
-    notify(L"Откройте kitxwa.com в браузере",true);
+    notify(ncLang::pick(L"Откройте kitxwa.com в браузере",L"Open kitxwa.com in your browser"),true);
    return;
   }
   if(id==QuickBtn){toggleQuick();return;}
@@ -108,7 +116,7 @@
    if(id==FolderApply){
     if(naming){addDirectory();return;}
     std::error_code ec;
-    if(directory.empty()||!fs::is_directory(directory,ec)){notify(L"Выберите доступную папку",true);return;}
+    if(directory.empty()||!fs::is_directory(directory,ec)){notify(ncLang::pick(L"Выберите доступную папку",L"Select an accessible folder"),true);return;}
     c.folder=directory;closeSheet();dirtyGallery=true;savePrefs();return;
    }
   }
@@ -129,7 +137,7 @@
    offset=std::max(0,offset+(id==Prev?-6:6));redraw();return;
   }
   if(id==CopyStats){diagnostic();return;}
-  if(id==TestToast){if(!toast.show(MonitorFromWindow(h,MONITOR_DEFAULTTOPRIMARY),L"Пример   ·   "+clipTime(7.5)+L"   ·   "+num(c.fps)+L" FPS",Signal::Replay,motion.allowed))notify(L"Оверлей недоступен",true);return;}
+  if(id==TestToast){if(!toast.show(MonitorFromWindow(h,MONITOR_DEFAULTTOPRIMARY),ncLang::pick(L"Пример   ·   ",L"Sample   ·   ")+clipTime(7.5)+L"   ·   "+num(c.fps)+L" FPS",Signal::Replay,motion.allowed))notify(ncLang::pick(L"Оверлей недоступен",L"Overlay unavailable"),true);return;}
   if(id==MicBtn){command(ToggleMic);return;}
   if(id==ScaleUI){openSheet(id);return;}
   if(id==CapturePrivacy){c.hideCapture=!c.hideCapture;refreshPrivacy();savePrefs();return;}
@@ -139,7 +147,7 @@
   }
   if(id==ToggleStartup){
    if(!testing&&c.changeLogin(!startup))startup=c.atLogin();
-   else notify(L"Автозапуск недоступен или принадлежит другой копии NeoClip",true);
+   else notify(ncLang::pick(L"Автозапуск недоступен или принадлежит другой копии NeoClip",L"Startup unavailable or used by another NeoClip installation"),true);
    redraw();return;
   }
   if(id==AutoUpdates){c.autoUpdates=!c.autoUpdates;savePrefs();redraw();return;}
@@ -188,11 +196,11 @@
  HMENU createTrayMenu(){
   auto menu=CreatePopupMenu();
   if(!menu)return nullptr;
-  AppendMenuW(menu,MF_STRING,TrayOpen,L"Открыть NeoClip");
-  AppendMenuW(menu,MF_STRING,TrayPrefs,L"Настройки");
-  AppendMenuW(menu,MF_STRING,TrayFolder,L"Папка с клипами");
+  AppendMenuW(menu,MF_STRING,TrayOpen,ncLang::pick(L"Открыть NeoClip",L"Open NeoClip"));
+  AppendMenuW(menu,MF_STRING,TrayPrefs,ncLang::pick(L"Настройки",L"Settings"));
+  AppendMenuW(menu,MF_STRING,TrayFolder,ncLang::pick(L"Папка с клипами",L"Clips folder"));
   AppendMenuW(menu,MF_SEPARATOR,0,nullptr);
-  AppendMenuW(menu,MF_STRING,TrayExit,L"Выход");
+  AppendMenuW(menu,MF_STRING,TrayExit,ncLang::pick(L"Выход",L"Exit"));
   SetMenuDefaultItem(menu,TrayOpen,FALSE);
   return menu;
  }
@@ -225,10 +233,10 @@
   if(ok)c.keys[i]={mod,vk};
   hotkeys();
   if(ok&&(!c.keys[i].bound||std::count_if(c.keys.begin(),c.keys.end(),[&](Key k){return k.mods==mod&&k.key==vk;})>1)){
-   c.keys[i]=old;hotkeys();notify(L"Сочетание уже назначено в NeoClip или недоступно",true);
+   c.keys[i]=old;hotkeys();notify(ncLang::pick(L"Сочетание уже назначено в NeoClip или недоступно",L"Shortcut already assigned in NeoClip or unavailable"),true);
   }else if(ok){
    savePrefs();
-   if(fallback[i])notify(keyString(c.keys[i])+L" сохранено. Может сработать и другая программа.");
+   if(fallback[i])notify(keyString(c.keys[i])+ncLang::pick(L" сохранено. Может сработать и другая программа.",L" saved. Another app may also respond."));
   }
   redraw();
  }
@@ -354,7 +362,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int){
  gd::GdiplusStartupInput input;ULONG_PTR token;gd::GdiplusStartup(&token,&input,nullptr);
  int exitCode=0;
  {
-  App app;app.c.loadPrefs();usePalette(app.c.theme);
+  App app;app.c.loadPrefs();app.profiles=app.profileList();usePalette(app.c.theme);
   if(wstring(args)==L"--preview"){
    Core core;core.init();app.s.ready=true;app.refresh();
    for(auto &k:app.c.keys)k.bound=true;
@@ -392,7 +400,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int){
     int result=single.acquire(login);
     if(result==1)return 0;
     if(result==2){
-     MessageBoxW(nullptr,L"Не удалось открыть окно уже запущенной NeoClip. Проверьте значок в трее или повторите запуск через несколько секунд.",L"NeoClip 1.0",MB_OK|MB_ICONWARNING);
+     MessageBoxW(nullptr,ncLang::pick(L"Не удалось открыть окно уже запущенной NeoClip. Проверьте значок в трее или повторите запуск через несколько секунд.",L"Could not open the running NeoClip window. Check the tray or try again in a few seconds."),L"NeoClip 1.0",MB_OK|MB_ICONWARNING);
      return 0;
     }
    }

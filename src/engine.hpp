@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "runtime.hpp"
 #include "level.hpp"
@@ -76,11 +77,11 @@ struct Core{
   load();base_set_log_handler(logger,nullptr);
   // No persistent plugin configuration or downloaded compatibility tables.
   auto config=path8(home()/L"offline.config");
-  check(obs_startup("en-US",config.c_str(),nullptr),"Ошибка запуска libobs");up=true;
-  Audio info;check(obs_reset_audio(&info),"Ошибка запуска аудиосистемы");
-  Video v;v.fps=15;v.w=v.bw=640;v.h=v.bh=360;check(obs_reset_video(&v)==0,"Недоступен Direct3D 11");
+  check(obs_startup("en-US",config.c_str(),nullptr),ncLang::pick("Ошибка запуска libobs","Could not start libobs"));up=true;
+  Audio info;check(obs_reset_audio(&info),ncLang::pick("Ошибка запуска аудиосистемы","Could not start audio"));
+  Video v;v.fps=15;v.w=v.bw=640;v.h=v.bh=360;check(obs_reset_video(&v)==0,ncLang::pick("Недоступен Direct3D 11","Direct3D 11 unavailable"));
   for(auto id:{"obs-outputs","obs-ffmpeg","obs-nvenc","obs-qsv11","obs-x264","win-capture","win-wasapi","image-source"}){
-   bool ok=module(id,strcmp(id,"obs-nvenc")==0?initNvenc:nullptr);if(string(id)=="obs-ffmpeg"||string(id)=="win-capture")check(ok,string("Не загружен модуль ")+id);
+   bool ok=module(id,strcmp(id,"obs-nvenc")==0?initNvenc:nullptr);if(string(id)=="obs-ffmpeg"||string(id)=="win-capture")check(ok,string(ncLang::pick("Не загружен модуль ","Could not load module "))+id);
   }
   obs_post_load_modules();
  }
@@ -160,13 +161,13 @@ struct Capture {
   return src&&obs_source_get_width(src)>0&&obs_source_get_height(src)>0;}
  double age()const{return std::min<double>(cfg.span(),duration<double>(steady_clock::now()-since).count());}
  void attach(P out){
-  check(out!=nullptr,"Ошибка создания выхода");
+  check(out!=nullptr,ncLang::pick("Ошибка создания выхода","Could not create output"));
   obs_output_set_video_encoder(out,v);
   for(unsigned i=0;i<audio.size()&&audio[i];i++)obs_output_set_audio_encoder(out,audio[i],i);
  }
  P audioEncoder(int i,S name){
   Data d;d.num("bitrate",Config::audioKbps);auto e=obs_audio_encoder_create("ffmpeg_aac",name,d.p,i,nullptr);
-  check(e,"Нет кодировщика AAC"); obs_encoder_set_audio(e,obs_get_audio());return e;
+  check(e,ncLang::pick("Нет кодировщика AAC","AAC encoder unavailable")); obs_encoder_set_audio(e,obs_get_audio());return e;
  }
  void route(P source,bool isMic,float gain,int slot=0){
   // libobs 31, OBS_SOURCE_FLAG_FORCE_MONO. Apply before routing so
@@ -183,25 +184,25 @@ struct Capture {
   if(string(kind)=="wasapi_process_output_capture"){d.str("window",id);d.num("priority",cfg.applications?2:0);}
   else d.str("device_id",id);
   auto s=obs_source_create_private(kind,label,d.p);
-  check(s,"Не удалось открыть аудиоустройство");if(microphone&&cfg.startMuted)obs_source_set_muted(s,true);route(s,microphone,gain,slot);return s;
+  check(s,ncLang::pick("Не удалось открыть аудиоустройство","Could not open audio device"));if(microphone&&cfg.startMuted)obs_source_set_muted(s,true);route(s,microphone,gain,slot);return s;
  }
  void validateStorage()const {
-  check(!cfg.folder.empty() && cfg.folder.is_absolute(),"Выберите папку для клипов");
+  check(!cfg.folder.empty() && cfg.folder.is_absolute(),ncLang::pick("Выберите папку для клипов","Choose a clips folder"));
   fs::create_directories(cfg.folder);
-  check(fs::space(cfg.folder).available>uint64_t(150)*1024*1024,"Недостаточно места в папке клипов");
+  check(fs::space(cfg.folder).available>uint64_t(150)*1024*1024,ncLang::pick("Недостаточно места в папке клипов","Not enough space in the clips folder"));
  }
  void prepare(const Config &conf){
   if(live())return;
   clear();cfg=conf;
   try{
    validateStorage();
-   check(!cfg.byWindow||!cfg.window.empty(),"Сначала выберите окно");
-   check(cfg.byWindow||cfg.generated||!cfg.monitor.id.empty(),"Сначала выберите монитор");
+   check(!cfg.byWindow||!cfg.window.empty(),ncLang::pick("Сначала выберите окно","Select a window first"));
+   check(cfg.byWindow||cfg.generated||!cfg.monitor.id.empty(),ncLang::pick("Сначала выберите монитор","Select a monitor first"));
    if(cfg.encoder.empty())cfg.encoder=availableEncoder(cfg.codec,cfg.adapter);
-   check(!cfg.encoder.empty(),"Кодировщик недоступен. Выберите другой кодек или адаптер.");
+   check(!cfg.encoder.empty(),ncLang::pick("Кодировщик недоступен. Выберите другой кодек или адаптер.","Encoder unavailable. Try another codec or adapter."));
    auto [w,h]=cfg.size();
    Video video;video.bw=video.w=w;video.bh=video.h=h;video.fps=cfg.fps;
-   check(obs_reset_video(&video)==0,"Ошибка видеорежима Direct3D");
+   check(obs_reset_video(&video)==0,ncLang::pick("Ошибка видеорежима Direct3D","Direct3D video mode error"));
    prepared=true;
    if(w==1920&&h==1080)reader.start();
    Data d;
@@ -215,19 +216,19 @@ struct Capture {
     d.str("monitor_id",cfg.monitor.id);d.num("method",cfg.method);d.flag("capture_cursor",cfg.cursor);d.flag("force_sdr",true);
     src=obs_source_create_private("monitor_capture","Monitor",d.p);
    }
-   check(src,"Не удалось создать источник");
-   sc=obs_scene_create_private("NeoClip");check(sc,"Не удалось создать сцену");
-   auto item=obs_scene_add(sc,src);check(item,"Не удалось подключить источник");
+   check(src,ncLang::pick("Не удалось создать источник","Could not create source"));
+   sc=obs_scene_create_private("NeoClip");check(sc,ncLang::pick("Не удалось создать сцену","Could not create scene"));
+   auto item=obs_scene_add(sc,src);check(item,ncLang::pick("Не удалось подключить источник","Could not connect source"));
    Vec dim{float(w),float(h)};obs_sceneitem_set_bounds_type(item,2);obs_sceneitem_set_bounds(item,&dim);
    obs_set_output_source(0,obs_scene_get_source(sc));
    if(cfg.system&&cfg.applications){
-    check(!cfg.apps.empty()&&cfg.apps.size()<=4,"Выберите от одного до четырёх приложений в настройках звука");
+    check(!cfg.apps.empty()&&cfg.apps.size()<=4,ncLang::pick("Выберите от одного до четырёх приложений в настройках звука","Select one to four apps in audio settings"));
     if(!cfg.generated){
      auto list=choices("window_capture","window");
      for(size_t j=0;j<cfg.apps.size();++j){
       auto name=applicationName(cfg.apps[j]);
       auto row=std::find_if(list.begin(),list.end(),[&](auto &v){return applicationName(v.id)==name;});
-      check(row!=list.end(),"Откройте "+name+" или уберите его из дорожек в настройках звука");
+      check(row!=list.end(),ncLang::pick("Откройте ","Open ")+name+ncLang::pick(" или уберите его из дорожек в настройках звука"," or remove it from audio settings"));
       (j?extra[j-1]:sys)=input("wasapi_process_output_capture",name.c_str(),row->id,false,cfg.systemGain/100.f,int(j));
      }
     }
@@ -244,14 +245,14 @@ struct Capture {
     enc.str("preset",speed);enc.str("preset2",speed);enc.str("multipass","disabled");enc.flag("lookahead",false);enc.num("bf",0);}
    if(cfg.encoder=="obs_x264")enc.str("preset","veryfast");
    v=obs_video_encoder_create(cfg.encoder.c_str(),"Video",enc.p,nullptr);
-   check(v,"Не удалось создать видеокодировщик");obs_encoder_set_video(v,obs_get_video());
+   check(v,ncLang::pick("Не удалось создать видеокодировщик","Could not create video encoder"));obs_encoder_set_video(v,obs_get_video());
    auto names=cfg.names();
    for(int i=0;i<int(names.size());++i)audio.at(i)=audioEncoder(i,names[i].c_str());
    firstFrame=obs_get_total_frames();firstLag=obs_get_lagged_frames();
   }catch(...){clear();throw;}
  }
  void launch(P out){
-  if(!obs_output_start(out))throw std::runtime_error("Не удалось запустить запись. "+safe(obs_output_get_last_error(out)));
+  if(!obs_output_start(out))throw std::runtime_error(ncLang::pick("Не удалось запустить запись. ","Could not start recording. ")+safe(obs_output_get_last_error(out)));
  }
  static void halt(P& out){
   if(!out)return;
@@ -268,9 +269,9 @@ struct Capture {
   try{
    auto need=uint64_t(cfg.estimateMB());
    if(cfg.automaticMemory)cfg.limit=std::clamp(int(need*11/10+32),256,8192);
-   check(need<=uint64_t(cfg.limit),"Сократите длину повтора или снизьте качество видео. Проверьте дополнительные настройки.");
+   check(need<=uint64_t(cfg.limit),ncLang::pick("Сократите длину повтора или снизьте качество видео. Проверьте дополнительные настройки.","Shorten the replay or lower video quality. Check advanced settings."));
    MEMORYSTATUSEX mem{sizeof(mem)};GlobalMemoryStatusEx(&mem);
-   check(mem.ullAvailPhys/1048576>need+512,"Не хватает свободной памяти. Выберите более короткий повтор или закройте другие программы.");
+   check(mem.ullAvailPhys/1048576>need+512,ncLang::pick("Не хватает свободной памяти. Выберите более короткий повтор или закройте другие программы.","Low memory. Shorten the replay or close other apps."));
    Data d;d.str("directory",path8(cfg.folder));d.str("format","Pending_"+stamp()+"_"+std::to_string(GetCurrentProcessId())+"_%CCYY%MM%DD_%hh%mm%ss");d.str("extension","mp4");
    d.num("max_time_sec",cfg.span()+1);d.num("max_size_mb",cfg.limit);d.flag("allow_spaces",false);
    buf=obs_output_create("replay_buffer","Replay",d.p,nullptr);
@@ -283,7 +284,7 @@ struct Capture {
  // expose dimensions after the render loop starts. Never switch source scope.
  void beginChecked(const Config&c,bool wantReplay){
   if(live()){
-   check(sourceReady(),"Источник не передаёт изображение");
+   check(sourceReady(),ncLang::pick("Источник не передаёт изображение","No video from source"));
    if(wantReplay)beginBuffer(c);else beginRecord(c);return;
   }
   Config warm=c;
@@ -301,7 +302,7 @@ struct Capture {
     clear();
    }catch(...){clear();throw;}
   }
-  throw std::runtime_error(c.byWindow?"Нет изображения из окна. Разверните его или выберите другое.":"Нет доступа к монитору. Проверьте разрешения Windows или выберите окно.");
+  throw std::runtime_error(c.byWindow?ncLang::pick("Нет изображения из окна. Разверните его или выберите другое.","No video from window. Restore it or choose another."):ncLang::pick("Нет доступа к монитору. Проверьте разрешения Windows или выберите окно.","Monitor unavailable. Check Windows permissions or select a window."));
  }
  void beginRecord(const Config &c){
   if(recording())return;
@@ -322,38 +323,38 @@ struct Capture {
    if(MoveFileExW(staged.c_str(),dest.c_str(),MOVEFILE_WRITE_THROUGH))return dest;
    DWORD e=GetLastError();if(e!=ERROR_ALREADY_EXISTS&&e!=ERROR_FILE_EXISTS)break;
   }
-  throw std::runtime_error("Не удалось переименовать повтор. Файл в папке клипов: "+path8(staged.filename()));
+  throw std::runtime_error(ncLang::pick("Не удалось переименовать повтор. Файл в папке клипов: ","Could not rename replay. File in clips folder: ")+path8(staged.filename()));
  }
  int requestedSpan=0;
  void save(int seconds=0){
-  check(replay(),"Буфер выключен");check(!saving,"Клип ещё сохраняется");
+  check(replay(),ncLang::pick("Буфер выключен","Buffer off"));check(!saving,ncLang::pick("Клип ещё сохраняется","Clip is still saving"));
   requestedSpan=seconds>0?std::min(seconds,cfg.span()):cfg.seconds;
   if(cfg.separate&&!lastCut.samples.empty())
-   check(obs_output_get_total_frames(buf)-lastCut.counter>=std::max(2,cfg.fps/10),"Дождитесь новых кадров");
-  check(obs_output_get_total_frames(buf)>0,"Буфер заполняется");
+   check(obs_output_get_total_frames(buf)-lastCut.counter>=std::max(2,cfg.fps/10),ncLang::pick("Дождитесь новых кадров","Wait for new frames"));
+  check(obs_output_get_total_frames(buf)>0,ncLang::pick("Буфер заполняется","Filling buffer"));
   validateStorage();
   auto temp=age(),tail=std::min(temp,double(requestedSpan));
   if(temp+1<requestedSpan&&(!cfg.separate||lastCut.samples.empty()))tail=0;
   if(cfg.separate&&!lastCut.samples.empty())
    tail=std::min(tail,1.+std::max(0.,double(obs_output_get_total_frames(buf)-lastCut.counter)/cfg.fps));
   auto bytes=uint64_t((temp+tail)*(cfg.bitrate*1000+cfg.tracks()*Config::audioKbps+100)*140);
-  check(fs::space(cfg.folder).available>bytes+32000000,"Мало места для сохранения повтора");
+  check(fs::space(cfg.folder).available>bytes+32000000,ncLang::pick("Мало места для сохранения повтора","Not enough space to save replay"));
   requestStamp=stamp();
   Call c; saved=false;savedFrame=obs_output_get_total_frames(buf);
   bool ok=proc_handler_call(obs_output_get_proc_handler(buf),"save",&c);bfree(c.data);
-  check(ok,"Ошибка команды сохранения");saving=true;requested=steady_clock::now();
+  check(ok,ncLang::pick("Ошибка команды сохранения","Save command failed"));saving=true;requested=steady_clock::now();
  }
  bool poll(){
   if(!saving)return false;
   if(!saved){
-   if(steady_clock::now()-requested>seconds(45)){saving=false;throw std::runtime_error("Не получено подтверждение сохранения");}
+   if(steady_clock::now()-requested>seconds(45)){saving=false;throw std::runtime_error(ncLang::pick("Не получено подтверждение сохранения","Save not confirmed"));}
    return false;
   }
   Call d;S p=nullptr;
   proc_handler_call(obs_output_get_proc_handler(buf),"get_last_replay",&d);
   calldata_get_string(&d,"path",&p);
   latest=wide(safe(p));bfree(d.data);saving=false;
-  check(!latest.empty()&&fs::is_regular_file(latest)&&fs::file_size(latest)>1024,"Файл повтора не найден");
+  check(!latest.empty()&&fs::is_regular_file(latest)&&fs::file_size(latest)>1024,ncLang::pick("Файл повтора не найден","Replay file not found"));
   latestInfo=verifyMp4(latest,cfg.tracks());
   if(!cfg.separate)latestInfo.seconds=interval::videoDuration(latest,latestInfo.seconds);
   auto next=cfg.separate?lastCut:interval::Boundary{};
@@ -361,7 +362,7 @@ struct Capture {
    try{latestInfo=interval::finish(latest,latestInfo,next,savedFrame,requestedSpan);}
    catch(const std::exception&e){
     latest=publishReplay(latest,requestStamp);
-    throw std::runtime_error(string("Сохранён полный повтор. ")+e.what());
+    throw std::runtime_error(string(ncLang::pick("Сохранён полный повтор. ","Full replay saved. "))+e.what());
    }
   }
   latest=publishReplay(latest,requestStamp);
@@ -369,11 +370,11 @@ struct Capture {
   return true;
  }
  void stopBuffer(){
-  check(!saving,"Дождитесь сохранения");halt(buf);if(!rec)clear();
+  check(!saving,ncLang::pick("Дождитесь сохранения","Wait for saving to finish"));halt(buf);if(!rec)clear();
  }
  void stopRecord(){
   halt(rec);if(!buf)clear();
-  check(fs::is_regular_file(current)&&fs::file_size(current)>1024,"Проверьте файл записи");latest=current;
+  check(fs::is_regular_file(current)&&fs::file_size(current)>1024,ncLang::pick("Проверьте файл записи","Check the recording file"));latest=current;
   latestInfo=verifyMp4(latest,cfg.tracks());
   latestInfo.seconds=interval::videoDuration(latest,latestInfo.seconds);
  }

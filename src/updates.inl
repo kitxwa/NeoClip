@@ -15,7 +15,7 @@
   if(!interactiveUpdates||testing||updating||!canUpdate())return;
   nextUpdate=GetTickCount64()+86400000;
   checkRequested=manual;updating=runUpdater(manual?L"check":L"daily");
-  if(!updating&&manual)notify(L"Не удалось запустить проверку",true);
+  if(!updating&&manual)notify(ncLang::pick(L"Не удалось запустить проверку",L"Could not start check"),true);
   redraw();
  }
  void updateTick(){
@@ -26,8 +26,8 @@
    CloseHandle(updating);updating=nullptr;
    updateReady=code==10;
    if(canUpdate()){
-    if(updateReady&&(checkRequested||c.autoUpdates))notify(c.autoUpdates?L"Обновление готово. Установится при выходе через трей":L"Обновление готово к установке");
-    else if(checkRequested)notify(code==0?L"Установлена последняя версия":L"Не удалось проверить обновления",code!=0);
+    if(updateReady&&(checkRequested||c.autoUpdates))notify(c.autoUpdates?ncLang::pick(L"Обновление готово. Установится при выходе через трей",L"Update ready. Exit from the tray to install."):ncLang::pick(L"Обновление готово к установке",L"Update ready to install"));
+    else if(checkRequested)notify(code==0?ncLang::pick(L"Установлена последняя версия",L"You’re up to date"):ncLang::pick(L"Не удалось проверить обновления",L"Could not check for updates"),code!=0);
    }
    redraw();
   }else if(c.autoUpdates&&!updateReady&&GetTickCount64()>=nextUpdate&&canUpdate())checkRelease(false);

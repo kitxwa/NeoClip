@@ -12,7 +12,7 @@ using Microsoft.Win32;
 [assembly: AssemblyVersion("1.0.0.0")]
 class Uninstall {
  static string self=Assembly.GetExecutingAssembly().Location;
- const string title="Удаление NeoClip";
+ static string title{get{return Lang.T("Удаление NeoClip","Uninstall NeoClip");}}
  static void ClearStartup(string root){
   const string path=@"Software\Microsoft\Windows\CurrentVersion\Run";
   string launcher="\""+Path.Combine(root,"NeoClip.exe")+"\"";
@@ -53,26 +53,28 @@ class Uninstall {
    Application.EnableVisualStyles();
    if(args.Length==3&&args[0]=="--finish"){
     string root=Package.Root(args[1]);
+    Lang.Load(root);
     string original=Package.Target(root,"Uninstall.exe");
     if(!Package.Paths.Equals(Path.GetDirectoryName(self),Path.GetTempPath().TrimEnd('\\'))||
        !Path.GetFileName(self).StartsWith("NeoClip-Remove-")||Package.Digest(original)!=Package.Digest(self))return 2;
     try{using(var first=Process.GetProcessById(int.Parse(args[2])))first.WaitForExit(4000);}catch(ArgumentException){}
-    if(MessageBox.Show("Удалить NeoClip из папки\n"+root+"?\n\nКлипы, настройки и ваши файлы останутся на месте.",
+    if(MessageBox.Show(Lang.T("Удалить NeoClip из папки\n","Remove NeoClip from\n")+root+Lang.T("?\n\nКлипы, настройки и ваши файлы останутся на месте.","?\n\nYour clips, settings and personal files will be kept."),
        title,MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return 0;
     int kept=RemovePackage(root);
     StartMenu.Unregister(root,Environment.GetFolderPath(Environment.SpecialFolder.Programs));
     StartMenu.Unregister(root,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
     File.Delete(original);
     Package.RemoveEmpty(root);
-    MessageBox.Show("NeoClip удалён. Клипы и настройки сохранены."+(kept==0?"":"\nИзменённых файлов оставлено: "+kept),
+    MessageBox.Show(Lang.T("NeoClip удалён. Клипы и настройки сохранены.","NeoClip removed. Your clips and settings were kept.")+(kept==0?"":Lang.T("\nИзменённых файлов оставлено: ","\nModified files kept: ")+kept),
       title,MessageBoxButtons.OK,MessageBoxIcon.Information);
     return 0;
    }
    if(args.Length!=0)return 2;
    string folder=Package.Root(Path.GetDirectoryName(self));
+   Lang.Load(folder);
    if(!Package.Paths.Equals(Path.GetFileName(self),"Uninstall.exe")||
       (!File.Exists(Package.Target(folder,"NeoClip.exe"))&&!File.Exists(Package.Target(folder,@"bin\64bit\NeoClip08.exe"))))
-      throw new IOException("Откройте Uninstall.exe из папки установленной NeoClip.");
+      throw new IOException(Lang.T("Откройте Uninstall.exe из папки установленной NeoClip.","Run Uninstall.exe from the NeoClip installation folder."));
    Package.CheckIdle(folder);
    string helper=Path.Combine(Path.GetTempPath(),"NeoClip-Remove-"+Guid.NewGuid().ToString("N")+".exe");
    File.Copy(self,helper,false);

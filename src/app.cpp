@@ -1,3 +1,4 @@
+#include "language.hpp"
 #include "worker.hpp"
 #include "recycle.hpp"
 #include "instance.hpp"
@@ -17,7 +18,7 @@
 #include <functional>
 constexpr int W=1200,H=686;
 constexpr UINT TrayMsg=WM_APP+33;
-enum UI {MainTab=100,FilesTab,PrefsTab,ReplayPage,SeparateBtn,MixBtn,TestToast,QuickBtn,MinBtn,ExitBtn,BufBtn,SaveBtn,RecBtn,MonBtn,WinBtn,SourceBtn,DurBtn,ResBtn,FpsBtn,SystemBtn,MicBtn,OpenFolder,Codecs,Adapters,Quality,Limit,Method,Cursor,FolderBtn,Sound,Alerts,InputID,OutputID,MicVol,OutVol,OnlyWindow,CopyStats,RefreshFiles,AudioPage,VideoPage,KeysPage,Prev,Next,AdvancedPage,RateBtn,ChoiceBack,ChoicePrev,ChoiceNext,FolderParent,FolderRoots,FolderApply,FolderPaste,FolderNew,QuickExit,FolderHome,Opt=160,InlineOpt=180,FileBtn=200,ShowBtn=220,KeyBtn=240,RouteMode=257,AppOne,AppTwo,AppThree,AppFour,AppSetup,ClosePanel,EditBtn=270,CopyBtn=280,ExportNow=290,EditRange,EditFrom,EditTo,EditPreview,EditSave,EditAudio,EditFormat,EditLimit,EditReset,EditOpen,EditCopy,EditShow,EditCancel,EditDone,AppMix,ExportPrefs,AudioFirst=320,PickFile=330,QueueExport=340,ImageFit,FramePosition,ToggleTray,ToggleStartup,SheetMask=360,PlayPause,PreviewAudio,GeneralPage,ReduceMotion,CustomAudio,ConfirmAudio,QuietAlert,AppColor,OptionalSound,DeleteAsk,DeleteYes,EditorDelete,MicMono,ShareExport,FpsPage,FpsOverlay,FpsCorner,ShowSample,TrashBtn=380,ShareBtn=390,FpsSource=400,ThemePage=411,StoragePage,ThemeFirst=420,SearchFiles=430,FilterAll,FilterReplays,FilterRecords,TrashChosen,SlideSystem=460,SlideVoice,PreviewSetting=481,ScaleUI,SoundLevel,ClipSound,ClipOptions,SharePicker,TrackLevel=530,SendSite=540,VolumeReset=550,ClipReturn,SoundReturn,AdjustSound,CapturePrivacy,PanelDefault,ShareChosen,EnableReplay,AuthorLink,UiSounds,AuthorCredit,AboutLink,SortClips,AutoUpdates,CheckUpdate};
+enum UI {MainTab=100,FilesTab,PrefsTab,ReplayPage,SeparateBtn,MixBtn,TestToast,QuickBtn,MinBtn,ExitBtn,BufBtn,SaveBtn,RecBtn,MonBtn,WinBtn,SourceBtn,DurBtn,ResBtn,FpsBtn,SystemBtn,MicBtn,OpenFolder,Codecs,Adapters,Quality,Limit,Method,Cursor,FolderBtn,Sound,Alerts,InputID,OutputID,MicVol,OutVol,OnlyWindow,CopyStats,RefreshFiles,AudioPage,VideoPage,KeysPage,Prev,Next,AdvancedPage,RateBtn,ChoiceBack,ChoicePrev,ChoiceNext,FolderParent,FolderRoots,FolderApply,FolderPaste,FolderNew,QuickExit,FolderHome,Opt=160,InlineOpt=180,FileBtn=200,ShowBtn=220,KeyBtn=240,RouteMode=257,AppOne,AppTwo,AppThree,AppFour,AppSetup,ClosePanel,EditBtn=270,CopyBtn=280,ExportNow=290,EditRange,EditFrom,EditTo,EditPreview,EditSave,EditAudio,EditFormat,EditLimit,EditReset,EditOpen,EditCopy,EditShow,EditCancel,EditDone,AppMix,ExportPrefs,AudioFirst=320,PickFile=330,QueueExport=340,ImageFit,FramePosition,ToggleTray,ToggleStartup,SheetMask=360,PlayPause,PreviewAudio,GeneralPage,ReduceMotion,CustomAudio,ConfirmAudio,QuietAlert,AppColor,OptionalSound,DeleteAsk,DeleteYes,EditorDelete,MicMono,ShareExport,FpsPage,FpsOverlay,FpsCorner,ShowSample,TrashBtn=380,ShareBtn=390,FpsSource=400,ThemePage=411,StoragePage,ThemeFirst=420,SearchFiles=430,FilterAll,FilterReplays,FilterRecords,TrashChosen,SlideSystem=460,SlideVoice,PreviewSetting=481,ScaleUI,SoundLevel,ClipSound,ClipOptions,SharePicker,TrackLevel=530,SendSite=540,VolumeReset=550,ClipReturn,SoundReturn,AdjustSound,CapturePrivacy,PanelDefault,ShareChosen,EnableReplay,AuthorLink,UiSounds,AuthorCredit,AboutLink,SortClips,AutoUpdates,CheckUpdate,LanguageRU,LanguageEN};
 struct Hit{int id;float x,y,w,h;};
 struct ClipEntry{fs::path file;uintmax_t bytes;uint64_t date;};
 struct Clip{fs::path file;uintmax_t bytes;uint64_t date;studio::Shot pic{};bool requested=false;};
@@ -159,7 +160,7 @@ struct App{
  void refreshPrivacy(){
   if(testing)return;
   if(h&&!SetWindowDisplayAffinity(h,c.hideCapture?0x11:0)&&c.hideCapture)
-   notify(L"Windows не смогла скрыть окно из захвата",true);
+   notify(ncLang::pick(L"Windows не смогла скрыть окно из захвата",L"Windows could not hide the window from capture"),true);
   if(quick)SetWindowDisplayAffinity(quick,c.hideCapture?0x11:0);
  }
  void notify(wstring msg,bool fail=false){
@@ -186,11 +187,11 @@ struct App{
   if(kind==Signal::Recorded||kind==Signal::Replay){
    detail=saveDetails(media.seconds,c.fps,media.audio);
   }else if(kind==Signal::Recording){
-   detail=(c.height?num(c.height)+L"p":L"Исходное")+L"   /   "+num(c.fps)+L" FPS   /   "+(c.mic&&(!live()||!s.muted)?L"С микрофоном":L"Без микрофона");
+   detail=(c.height?num(c.height)+L"p":ncLang::pick(L"Исходное",L"Original"))+L"   /   "+num(c.fps)+L" FPS   /   "+(c.mic&&(!live()||!s.muted)?ncLang::pick(L"С микрофоном",L"With microphone"):ncLang::pick(L"Без микрофона",L"Without microphone"));
   }else if(kind==Signal::BufferOn){
-   detail=key(1).empty()?L"Работает в фоне":L"Сохранить повтор   ·   "+key(1);
-  }else if(kind==Signal::BufferOff)detail=L"Сохранение повторов отключено";
-  else detail=live()?(kind==Signal::MicOn?L"Голос попадёт в видео":L"Голос не записывается"):L"Для следующей записи и повтора";
+   detail=key(1).empty()?ncLang::pick(L"Работает в фоне",L"Running in the background"):ncLang::pick(L"Сохранить повтор   ·   ",L"Save replay   ·   ")+key(1);
+  }else if(kind==Signal::BufferOff)detail=ncLang::pick(L"Сохранение повторов отключено",L"Replay saving is off");
+  else detail=live()?(kind==Signal::MicOn?ncLang::pick(L"Голос попадёт в видео",L"Your voice will be recorded"):ncLang::pick(L"Голос не записывается",L"Voice recording is off")):ncLang::pick(L"Для следующей записи и повтора",L"For the next recording and replay");
   if(!toast.show(mon,detail,kind,motion.allowed)){toast.close();notify(label);return;}
   notificationCue(kind);
  }
@@ -204,7 +205,7 @@ struct App{
   int n=s.waiting?3:s.record?2:s.buffer?1:0;if(tray&&n==trayState)return;
   trayState=n;NOTIFYICONDATAW t{sizeof(t)};t.hWnd=h;t.uID=1;t.uFlags=NIF_ICON|NIF_TIP|NIF_MESSAGE;t.uCallbackMessage=TrayMsg;
   t.hIcon=n==3?waiting:n==2?writing:n==1?running:small;
-  wcsncpy_s(t.szTip,n==3?L"NeoClip • Ожидание источника":n==2?L"NeoClip • Идёт запись":n==1?L"NeoClip • Повтор активен":L"NeoClip",_TRUNCATE);
+  wcsncpy_s(t.szTip,n==3?ncLang::pick(L"NeoClip • Ожидание источника",L"NeoClip • Waiting for source"):n==2?ncLang::pick(L"NeoClip • Идёт запись",L"NeoClip • Recording"):n==1?ncLang::pick(L"NeoClip • Повтор активен",L"NeoClip • Replay active"):L"NeoClip",_TRUNCATE);
   tray=Shell_NotifyIconW(tray?NIM_MODIFY:NIM_ADD,&t);
  }
  void show(bool center=false){
@@ -269,7 +270,7 @@ struct App{
  void refresh(){
   monitors=choices("monitor_capture","monitor_id");
   for(auto &v:monitors)if(v.id==c.monitor.id){c.monitor=v;return;}
-  if(!c.monitor.id.empty()){c.monitor.label=L"Монитор отключён";c.monitor.width=0;return;}
+  if(!c.monitor.id.empty()){c.monitor.label=ncLang::pick(L"Монитор отключён",L"Monitor disconnected");c.monitor.width=0;return;}
   if(!monitors.empty()){c.monitor=monitors.front();for(auto&v:monitors)if(v.primary)c.monitor=v;}
  }
 #include "performance.inl"
@@ -279,7 +280,7 @@ struct App{
   if(quick&&IsWindowVisible(quick)&&qKey!=panelKey())quickRefresh();
   if(s.ready&&!initialized){initialized=true;refresh();cacheDevice(true);cacheDevice(false);if(testing)return;
    hotkeys();SetTimer(h,6,400,nullptr);
-   for(int i=0;i<int(c.keys.size());i++)if(!c.keys[i].bound){notify(keyString(c.keys[i])+L" недоступно  •  Настройки → Горячие клавиши",true);break;}
+   for(int i=0;i<int(c.keys.size());i++)if(!c.keys[i].bound){notify(keyString(c.keys[i])+ncLang::pick(L" недоступно  •  Настройки → Горячие клавиши",L" unavailable  •  Settings → Hotkeys"),true);break;}
   }
   // The gallery is populated on entry. Don't enumerate every MP4 in
   // the library during gameplay, including after a background replay save.
@@ -310,7 +311,7 @@ struct App{
    if(!fault)quietAnnounced=false;
    else if(!quietAnnounced){
     quietAnnounced=true;
-    notify(s.micQuiet?L"Микрофон молчит. Проверьте устройство или отключите его.":L"На одной из звуковых дорожек тишина. Проверьте источник.");
+    notify(s.micQuiet?ncLang::pick(L"Микрофон молчит. Проверьте устройство или отключите его.",L"No microphone input. Check your device or turn it off."):ncLang::pick(L"На одной из звуковых дорожек тишина. Проверьте источник.",L"An audio track is silent. Check the source."));
    }
   }else quietAnnounced=false;
   if(until&&GetTickCount64()>until){until=0;message.clear();redraw();}
@@ -321,13 +322,13 @@ struct App{
  void beginExit(){if(!leaving){leaving=true;player.stop();library.close();worker.send(CloseApp,c);redraw();}}
  void command(Job job){
   if(!s.ready||leaving||(s.busy&&job!=SaveClip))return;
-  if(s.waiting&&job!=ToggleBuffer){notify(L"Ожидание источника. Повтор возобновится автоматически.");return;}
+  if(s.waiting&&job!=ToggleBuffer){notify(ncLang::pick(L"Ожидание источника. Повтор возобновится автоматически.",L"Waiting for source. Replay will resume automatically."));return;}
   if(!live()&&job==ToggleMic){if(!(c.sound&&c.notifications))cue();c.mic=!c.mic;statusNotice(c.mic?Signal::MicOn:Signal::MicOff);savePrefs();return;}
-  if(job==SaveClip&&s.saving){notify(L"Предыдущий повтор ещё сохраняется");return;}
-  if(job==SaveClip&&!s.buffer){notify(L"Сначала включите повтор");return;}
+  if(job==SaveClip&&s.saving){notify(ncLang::pick(L"Предыдущий повтор ещё сохраняется",L"Still saving the previous replay"));return;}
+  if(job==SaveClip&&!s.buffer){notify(ncLang::pick(L"Сначала включите повтор",L"Turn on replay first"));return;}
   if(job==ToggleBuffer||job==ToggleRecording){
-   if(!live()&&c.byWindow&&c.window.empty()){notify(L"Выберите окно игры или приложения",true);return;}
-   if(!live()&&!c.byWindow){refresh();c.updateQuality();if(!c.monitor.width){notify(L"Выберите подключённый монитор",true);return;}}
+   if(!live()&&c.byWindow&&c.window.empty()){notify(ncLang::pick(L"Выберите окно игры или приложения",L"Select a game or app window"),true);return;}
+   if(!live()&&!c.byWindow){refresh();c.updateQuality();if(!c.monitor.width){notify(ncLang::pick(L"Выберите подключённый монитор",L"Select a connected monitor"),true);return;}}
   }
   if(sheet&&sheet!=QuickBtn&&job!=ToggleMic)closeSheet();
   if(tickMs!=105&&SetTimer(h,1,105,nullptr))tickMs=105;
@@ -345,7 +346,7 @@ struct App{
  wstring codec(){return c.codec==0?L"H.264":c.codec==1?L"HEVC":L"AV1";}
  wstring encoderName(){
   string e=s.ready?(live()?s.encoder:availableEncoder(c.codec,c.adapter)):"";
-  return !s.ready?L"…":e.find("nvenc")!=string::npos?L"NVENC":e.find("amf")!=string::npos?L"AMD AMF":e.find("qsv")!=string::npos?L"Intel QSV":e=="obs_x264"?L"x264 · CPU":L"Недоступен";
+  return !s.ready?L"…":e.find("nvenc")!=string::npos?L"NVENC":e.find("amf")!=string::npos?L"AMD AMF":e.find("qsv")!=string::npos?L"Intel QSV":e=="obs_x264"?L"x264 · CPU":ncLang::pick(L"Недоступен",L"Unavailable");
  }
 #include "options.inl"
 #include "views.inl"

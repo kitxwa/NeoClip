@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "motion.hpp"
 #include <shobjidl.h>
@@ -62,8 +63,8 @@ struct Card{
   p.rect(.5f,.5f,width-1,height-1,12,0,accent);
   p.glow(33,44,33,37,accent,.33f);p.icon(0xe74a,33,44,white,22);
   p.txt(title+(files.size()>1?L"   ·   "+num(int(files.size()))+L" MP4":L"   ·   MP4"),59,9,241,28,16,white,0,true);
-  p.txt(failed?L"Файл недоступен":profile==3?L"Создать → Публикация":profile==1||profile==5?L"Откройте нужный чат":L"Откройте форму загрузки",59,36,275,20,13,failed?red:muted);
-  p.txt(L"Перетащите отсюда "+wstring(files.size()>1?L"файлы":L"видео"),59,55,272,23,14,accent,0,true);
+  p.txt(failed?ncLang::pick(L"Файл недоступен",L"File unavailable"):profile==3?ncLang::pick(L"Создать → Публикация",L"Create → Post"):profile==1||profile==5?ncLang::pick(L"Откройте нужный чат",L"Open the chat"):ncLang::pick(L"Откройте форму загрузки",L"Open the upload page"),59,36,275,20,13,failed?red:muted);
+  p.txt(ncLang::pick(L"Перетащите отсюда ",L"Drag from here: ")+wstring(files.size()>1?ncLang::pick(L"файлы",L"files"):ncLang::pick(L"видео",L"video")),59,55,272,23,14,accent,0,true);
   p.icon(0xe711,width-23,24,white,14);
  }
  static LRESULT CALLBACK proc(HWND h,UINT m,WPARAM wp,LPARAM lp){
@@ -108,7 +109,7 @@ struct Card{
   return SetWindowPos(win,HWND_TOPMOST,mi.rcWork.right-w-22,mi.rcWork.bottom-h-40,w,h,SWP_NOACTIVATE|SWP_SHOWWINDOW)!=FALSE;
  }
  void send(HWND owner,int target,const wstring&name,const Files&paths){
-  check(!dragging&&web(target)&&valid(paths),"Клип недоступен");
+  check(!dragging&&web(target)&&valid(paths),ncLang::pick("Клип недоступен","Clip unavailable"));
   hide();files=paths;profile=target;title=name;
   if(target==1){
    wchar_t dir[MAX_PATH]{};
@@ -124,8 +125,8 @@ struct Card{
    if(RegGetValueW(HKEY_CLASSES_ROOT,L"discord\\shell\\open\\command",nullptr,RRF_RT_REG_SZ,nullptr,nullptr,&bytes)==ERROR_SUCCESS&&bytes>2)
     opened=launch(owner,L"discord://-/channels/@me");
   }
-  check(opened||launch(owner,web(target)),"Не удалось открыть приложение или браузер. Используйте «Скопировать».");
-  check(show(owner),"Перетаскивание недоступно. Используйте кнопку «Скопировать».");
+  check(opened||launch(owner,web(target)),ncLang::pick("Не удалось открыть приложение или браузер. Используйте «Скопировать».","Could not open the app or browser. Use Copy."));
+  check(show(owner),ncLang::pick("Перетаскивание недоступно. Используйте кнопку «Скопировать».","Drag and drop unavailable. Use Copy."));
  }
  ~Card(){if(win)DestroyWindow(win);}
 };

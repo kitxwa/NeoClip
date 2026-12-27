@@ -1,12 +1,13 @@
  struct Profile {const wchar_t *name,*note;int shape,limit;};
- static constexpr std::array<Profile,6> profiles{{
-  {L"Оригинал",L"Сохранить качество и дорожки",0,0},
-  {L"Telegram",L"Весь кадр  ·  до 25 МБ",0,25},
-  {L"YouTube Shorts",L"9:16  ·  16 Мбит/с",1,0},
-  {L"Instagram Reels",L"9:16  ·  12 Мбит/с",1,0},
-  {L"TikTok",L"9:16  ·  10 Мбит/с",1,0},
-  {L"Discord",L"Весь кадр  ·  до 10 МБ",0,10}
- }};
+ static std::array<Profile,6> profileList(){return {{
+  {ncLang::pick(L"Оригинал",L"Original"),ncLang::pick(L"Сохранить качество и дорожки",L"Keep quality and tracks"),0,0},
+  {L"Telegram",ncLang::pick(L"Весь кадр  ·  до 25 МБ",L"Full frame  ·  up to 25 MB"),0,25},
+  {L"YouTube Shorts",ncLang::pick(L"9:16  ·  16 Мбит/с",L"9:16  ·  16 Mbps"),1,0},
+  {L"Instagram Reels",ncLang::pick(L"9:16  ·  12 Мбит/с",L"9:16  ·  12 Mbps"),1,0},
+  {L"TikTok",ncLang::pick(L"9:16  ·  10 Мбит/с",L"9:16  ·  10 Mbps"),1,0},
+  {L"Discord",ncLang::pick(L"Весь кадр  ·  до 10 МБ",L"Full frame  ·  up to 10 MB"),0,10}
+ }};}
+ std::array<Profile,6> profiles=profileList();
  void profileSign(Canvas&p,int index,float x,float y){
   constexpr DWORD base[]={0xff9576ff,0xff38b6ff,0xffff475c,0xffa053fc,0xff292536,0xff7c8bff};
   constexpr DWORD bottom[]={0xff47339f,0xff087ed3,0xffb40031,0xffff5b40,0xff060711,0xff5146d9};
@@ -50,7 +51,7 @@
  void askDelete(const fs::path& path){
   if(library.busy||recycling)return;
   auto it=std::find_if(files.begin(),files.end(),[&](auto&clip){return clip.file==path;});
-  if(it==files.end()||path==s.recordingPath||!recycle::ordinary(path)){notify(L"Клип недоступен",true);return;}
+  if(it==files.end()||path==s.recordingPath||!recycle::ordinary(path)){notify(ncLang::pick(L"Клип недоступен",L"Clip unavailable"),true);return;}
   player.stop();pendingClip=path;pendingSize=it->bytes;pendingDate=it->date;openSheet(DeleteAsk);
  }
  void confirmDelete(){
@@ -61,16 +62,16 @@
     !GetFileAttributesExW(file.c_str(),GetFileExInfoStandard,&attrs)||
     (attrs.dwFileAttributes&(FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DIRECTORY))||
     ((uint64_t(attrs.nFileSizeHigh)<<32)|attrs.nFileSizeLow)!=pendingSize||stampValue(attrs.ftLastWriteTime)!=pendingDate){
-   notify(L"Файл изменился. Обновите список клипов.",true);return;
+   notify(ncLang::pick(L"Файл изменился. Обновите список клипов.",L"File changed. Refresh your clips."),true);return;
   }
   library.reset();recycling=true;
   bool removed=recycle::send(file);recycling=false;
-  if(!removed){notify(L"Не удалось переместить клип в корзину. Проверьте доступ к файлу.",true);return;}
+  if(!removed){notify(ncLang::pick(L"Не удалось переместить клип в корзину. Проверьте доступ к файлу.",L"Could not move clip to the Recycle Bin. Check file access."),true);return;}
   if(editing.path==file)editing={};
   if(finishedCopy==file)finishedCopy.clear();
   std::erase_if(chosen,[&](auto&v){return v.path==file;});
   int first=offset;scan();offset=std::min(first,std::max(0,int(files.size())-1)/6*6);
-  notify(L"Клип в корзине Windows");
+  notify(ncLang::pick(L"Клип в корзине Windows",L"Clip moved to Recycle Bin"));
  }
  studio::Library library;
  studio::Player player;bool silent=false;
@@ -97,8 +98,8 @@
  fs::path finishedCopy,pendingImport;
  int pendingDest=0;
  void importClip(const fs::path&path){
-  if(library.busy||!s.ready||path.empty()||path==s.recordingPath||!recycle::ordinary(path)){notify(L"Файл пока недоступен",true);return;}
-  if(_wcsicmp(path.extension().c_str(),L".mp4")){notify(L"Выберите файл MP4",true);return;}
+  if(library.busy||!s.ready||path.empty()||path==s.recordingPath||!recycle::ordinary(path)){notify(ncLang::pick(L"Файл пока недоступен",L"File unavailable"),true);return;}
+  if(_wcsicmp(path.extension().c_str(),L".mp4")){notify(ncLang::pick(L"Выберите файл MP4",L"Select an MP4 file"),true);return;}
   click(FilesTab);pendingImport=path;library.request(path,-1,true);redraw();
  }
  handoff::Card shareCard;
@@ -108,41 +109,41 @@
  int dragging=0;
  static unsigned defaultMix(const studio::Shot&v){
   auto bits=(1u<<v.audio)-1;
-  return v.audio>1&&!v.names.empty()&&v.names.front()==L"Общая"?bits&~1u:bits;
+  return v.audio>1&&!v.names.empty()&&v.names.front()==ncLang::pick(L"Общая",L"Mix")?bits&~1u:bits;
  }
  static wstring moment(double sec){
   return clipTime(sec,true);
  }
  static wstring sizeLabel(uintmax_t bytes){
-  return bytes<1000000?L"< 1 МБ":bytes<1000000000?num(int(bytes/1000000))+L" МБ":num(int(bytes/1000000000))+L","+num(int(bytes/100000000%10))+L" ГБ";
+  return bytes<1000000?ncLang::pick(L"< 1 МБ",L"< 1 MB"):bytes<1000000000?num(int(bytes/1000000))+ncLang::pick(L" МБ",L" MB"):num(int(bytes/1000000000))+ncLang::pick(L",",L".")+num(int(bytes/100000000%10))+ncLang::pick(L" ГБ",L" GB");
  }
  static wstring shortName(const fs::path&path){
   auto file=path.stem().wstring();
   if(!file.starts_with(L"Clip_")&&!file.starts_with(L"Recording_")&&!file.starts_with(L"Replay_"))return file;
   if(file.starts_with(L"Clip_Auto_"))file.erase(5,5);
   auto i=file.find(L'_');
-  auto type=file.starts_with(L"Clip_")?L"Копия":file.starts_with(L"Replay_")?L"Повтор":L"Запись";
+  auto type=file.starts_with(L"Clip_")?ncLang::pick(L"Копия",L"Copy"):file.starts_with(L"Replay_")?ncLang::pick(L"Повтор",L"Replay"):ncLang::pick(L"Запись",L"Recording");
   if(i==wstring::npos||file.size()<i+16)return file;
   auto t=file.substr(i+1);
   return wstring(type)+L"   ·   "+t.substr(6,2)+L"."+t.substr(4,2)+L"   "+t.substr(9,2)+L":"+t.substr(11,2)+L":"+t.substr(13,2);
  }
  void copyFiles(const handoff::Files&items){
-  check(!items.empty(),"Нет файлов");
+  check(!items.empty(),ncLang::pick("Нет файлов","No files"));
   wstring path;
-  for(const auto&file:items){check(recycle::ordinary(file),"Файл недоступен");path+=file.wstring();path.push_back(0);}
+  for(const auto&file:items){check(recycle::ordinary(file),ncLang::pick("Файл недоступен","File unavailable"));path+=file.wstring();path.push_back(0);}
   auto length=(path.size()+1)*sizeof(wchar_t);
   auto block=GlobalAlloc(GMEM_MOVEABLE|GMEM_ZEROINIT,sizeof(DROPFILES)+length);
-  check(block,"Мало памяти");auto drop=(DROPFILES*)GlobalLock(block);
-  if(!drop){GlobalFree(block);throw std::runtime_error("Не удалось скопировать клип");}
+  check(block,ncLang::pick("Мало памяти","Low memory"));auto drop=(DROPFILES*)GlobalLock(block);
+  if(!drop){GlobalFree(block);throw std::runtime_error(ncLang::pick("Не удалось скопировать клип","Could not copy clip"));}
   drop->pFiles=sizeof(DROPFILES);drop->fWide=TRUE;memcpy(drop+1,path.c_str(),length-2);GlobalUnlock(block);
   bool ok=false;if(OpenClipboard(h)){if(EmptyClipboard())ok=SetClipboardData(CF_HDROP,block)!=nullptr;CloseClipboard();}
-  if(!ok){GlobalFree(block);notify(L"Буфер обмена занят",true);}else notify(L"Скопировано. Вставьте с помощью Ctrl+V");
+  if(!ok){GlobalFree(block);notify(ncLang::pick(L"Буфер обмена занят",L"Clipboard busy"),true);}else notify(ncLang::pick(L"Скопировано. Вставьте с помощью Ctrl+V",L"Copied. Press Ctrl+V to paste"));
  }
  void copyFile(const fs::path&file){copyFiles({file});}
  // The QA harness checks the exact file list without ever contacting a service.
  void deliver(int dest,const handoff::Files&paths){
   try{
-   check(handoff::web(dest)&&handoff::valid(paths),"Файл недоступен");
+   check(handoff::web(dest)&&handoff::valid(paths),ncLang::pick("Файл недоступен","File unavailable"));
    if(testing){shareCard.profile=dest;shareCard.files=paths;return;}
    shareCard.send(h,dest,profiles.at(dest).name,paths);
   }catch(const std::exception&e){notify(wide(e.what()),true);}
@@ -179,12 +180,12 @@
      if(dest&&!leaving&&(testing||GetForegroundWindow()==h)){
       if(dest>0)deliver(dest,exports);
       else try{copyFiles(exports);}catch(const std::exception&e){notify(wide(e.what()),true);}
-     }else if(dest)notify(L"Копия готова. Выберите, куда отправить.");
+     }else if(dest)notify(ncLang::pick(L"Копия готова. Выберите, куда отправить.",L"Copy ready. Choose where to send it."));
     }
     chosen.clear();scan();
     if(here&&item.error.empty())continue;
-    if(item.error.empty())notify(item.saved>1?L"Готово копий   ·   "+num(item.saved):L"Копия сохранена   ·   "+shortName(item.file));
-    else notify(item.error+(item.saved?L"   ·   Сохранено "+num(item.saved):L""),!library.feedback.cancel);
+    if(item.error.empty())notify(item.saved>1?ncLang::pick(L"Готово копий   ·   ",L"Copies ready   ·   ")+num(item.saved):ncLang::pick(L"Копия сохранена   ·   ",L"Copy saved   ·   ")+shortName(item.file));
+    else notify(item.error+(item.saved?ncLang::pick(L"   ·   Сохранено ",L"   ·   Saved ")+num(item.saved):L""),!library.feedback.cancel);
    }else if(item.editor&&item.frame.path==pendingImport&&!pendingImport.empty()){
     pendingImport.clear();
     if(item.frame.pixels&&tab==FilesTab)startEditor(item.frame);
@@ -197,7 +198,7 @@
   if(changed)redraw();
  }
  void startEditor(const studio::Shot&shot){
-  if(!shot.pixels){notify(shot.error.empty()?L"Подождите, загружаю кадр":shot.error,true);return;}
+  if(!shot.pixels){notify(shot.error.empty()?ncLang::pick(L"Подождите, загружаю кадр",L"Loading frame…"):shot.error,true);return;}
   player.stop();if(!testing)silent=false;side=returnSide=0;searching=false;editing=shot;autoPos=studio::framing(shot);autoCrop=true;plan={};plan.source=shot.path;plan.to=shot.duration;
   std::error_code ec;inputBytes=fs::file_size(shot.path,ec);if(ec)inputBytes=0;
   plan.directory=c.folder;nativeClip=shot.path.parent_path()==c.folder&&handoff::valid({shot.path});
@@ -356,7 +357,7 @@
  void progress(Canvas&p,float x,float y,float w){
   int value=library.percent();
   p.rect(x,y,w,45,11,panel,tint(border,accent,.5f));
-  p.txt(L"Экспорт  "+num(value)+L" %",x+12,y,w-12,35,14,white,0,true);
+  p.txt(ncLang::pick(L"Экспорт  ",L"Export  ")+num(value)+L" %",x+12,y,w-12,35,14,white,0,true);
   p.rect(x+11,y+34,(w-22)*std::max(.01f,value*.01f),3,1,accent);
   p.icon(0xe711,x+w-23,y+19,white,14);hit(EditCancel,x+w-43,y,43,44);
  }
@@ -370,17 +371,17 @@
  }
  wstring hint;
  static const wchar_t* orderName(int i){
-  constexpr const wchar_t* order[]={L"Сначала новые",L"Сначала старые",L"Сначала крупные",L"Сначала маленькие"};
+  const wchar_t* order[]={ncLang::pick(L"Сначала новые",L"Newest first"),ncLang::pick(L"Сначала старые",L"Oldest first"),ncLang::pick(L"Сначала крупные",L"Largest first"),ncLang::pick(L"Сначала маленькие",L"Smallest first")};
   return order[std::clamp(i,0,3)];
  }
  void gallery(Canvas&p){
   hint.clear();int count=int(files.size());
-  p.txt(L"Клипы",78,80,209,62,32,white,0,true);
+  p.txt(ncLang::pick(L"Клипы",L"Clips"),78,80,209,62,32,white,0,true);
   p.rect(202,98,63,29,14,opacity(accent,.12f));
   p.txt(num(count),202,98,63,29,15,accent,1,true);
   p.rect(330,91,371,45,14,panel,border);
   float fg[]={333,426,565},fw[]={89,135,133};
-  const wchar_t* labels[]={L"Все",L"Повторы",L"Записи"};
+  const wchar_t* labels[]={ncLang::pick(L"Все",L"All"),ncLang::pick(L"Повторы",L"Replays"),ncLang::pick(L"Записи",L"Recordings")};
   p.fade(motion.value(751,fg[filter]),96,motion.value(752,fw[filter]),35,10,violet()?0xff9148ff:accent,violet()?0xff6723dd:tint(accent,white,.1f),23);
   for(int j=0;j<3;j++){
    int id=FilterAll+j;hit(id,fg[j],94,fw[j],40);
@@ -397,7 +398,7 @@
   }
   if(searching){
    p.rect(721,92,258,43,9,panel,accent);
-   p.txt(query.empty()?L"Поиск по названию":query+L"│",733,92,240,42,16,query.empty()?muted:white);
+   p.txt(query.empty()?ncLang::pick(L"Поиск по названию",L"Search by name"):query+L"│",733,92,240,42,16,query.empty()?muted:white);
   }
   for(int j=0;j<2;j++){
    int id=j?SearchFiles:OpenFolder,x=j?1149:1067;hit(id,x,92,65,43);
@@ -409,8 +410,8 @@
    p.rect(602,278,88,77,21,tint(panel,accent,.12f),opacity(accent,.37f));
    p.icon(0xe8b2,646,317,accent,38);
    bool filtered=filter||searching;
-   p.txt(filtered?L"Ничего не найдено":L"Здесь будут ваши клипы",165,373,962,48,24,white,1,true);
-   if(!filtered)button(p,MainTab,L"Перейти к записи",526,441,240,46,true,true,0xe714);
+   p.txt(filtered?ncLang::pick(L"Ничего не найдено",L"No results"):ncLang::pick(L"Здесь будут ваши клипы",L"Your clips will appear here"),165,373,962,48,24,white,1,true);
+   if(!filtered)button(p,MainTab,ncLang::pick(L"Перейти к записи",L"Go to recording"),526,441,240,46,true,true,0xe714);
   }
   for(int j=0;j<6&&offset+j<count;++j){
    auto&clip=files[offset+j];int x=78+(j%3)*384,y=157+(j/3)*227,w=368,h=163;
@@ -432,22 +433,22 @@
     if(a>.1f||hover(FileBtn+j)){p.circle(x+32,y+h-32,19,0xba111114);p.icon(0xe768,x+32,y+h-32,white,17);}
    }
    p.txt(shortName(clip.file),x+14,y+h,w-68,49,16,white,0,true);
-   smallButton(p,ShareBtn+j,x+w-44,y+h+7,0xe72d,L"Поделиться",!library.busy&&bool(clip.pic.pixels));
+   smallButton(p,ShareBtn+j,x+w-44,y+h+7,0xe72d,ncLang::pick(L"Поделиться",L"Share"),!library.busy&&bool(clip.pic.pixels));
   }
   p.line(78,609,1214,609,border);
-  p.txt(chosen.empty()?L"Клипов   "+num(count):L"Выбрано   "+num(int(chosen.size())),78,619,185,50,17,white);
-  if(chosen.size()==1)smallButton(p,TrashChosen,276,626,0xe74d,L"В корзину",!library.busy);
+  p.txt(chosen.empty()?ncLang::pick(L"Клипов   ",L"Clips   ")+num(count):ncLang::pick(L"Выбрано   ",L"Selected   ")+num(int(chosen.size())),78,619,185,50,17,white);
+  if(chosen.size()==1)smallButton(p,TrashChosen,276,626,0xe74d,ncLang::pick(L"В корзину",L"Move to bin"),!library.busy);
   if(count>6){
-   smallButton(p,Prev,456,626,0xe76b,L"Назад",offset>0);
+   smallButton(p,Prev,456,626,0xe76b,ncLang::pick(L"Назад",L"Back"),offset>0);
    p.txt(num(offset/6+1)+L" / "+num((count+5)/6),497,622,115,41,16,muted,1);
-   smallButton(p,Next,618,626,0xe76c,L"Далее",offset+6<count);
+   smallButton(p,Next,618,626,0xe76c,ncLang::pick(L"Далее",L"Next"),offset+6<count);
   }
   if(library.busy)progress(p,796,622,383);
   else{
-   if(chosen.empty())p.txt(hint.empty()?(count?L"Откройте клип, чтобы поделиться":L""):hint,740,620,474,46,15,muted,2);
+   if(chosen.empty())p.txt(hint.empty()?(count?ncLang::pick(L"Откройте клип, чтобы поделиться",L"Open a clip to share it"):L""):hint,740,620,474,46,15,muted,2);
    else{
-    button(p,QueueExport,L"Сделать копию",767,622,193,46,false,true,0xe74e);
-    if(chosen.size()==1)button(p,ShareChosen,L"Поделиться",974,622,206,46,true,true,0xe72d);
+    button(p,QueueExport,ncLang::pick(L"Сделать копию",L"Make a copy"),767,622,193,46,false,true,0xe74e);
+    if(chosen.size()==1)button(p,ShareChosen,ncLang::pick(L"Поделиться",L"Share"),974,622,206,46,true,true,0xe72d);
    }
   }
  }

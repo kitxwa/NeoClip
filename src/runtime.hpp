@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -48,7 +49,7 @@ inline void check(bool yes,const string&what){if(!yes) throw std::runtime_error(
 inline fs::path runtimeDir(){
  for(auto d:{packageRoot(),fs::path(L"C:/Program Files/obs-studio")})
   if(fs::is_regular_file(d/L"bin/64bit/obs.dll")) return fs::absolute(d).lexically_normal();
- throw std::runtime_error("Не найдена библиотека obs.dll. Нужен комплект NeoClip или OBS Studio 31 x64.");
+ throw std::runtime_error(ncLang::pick("Не найдена библиотека obs.dll. Нужен комплект NeoClip или OBS Studio 31 x64.","Missing obs.dll. Install NeoClip or OBS Studio 31 x64."));
 }
 // libobs 31 public C interface, Windows x64. Keep native objects opaque.
 namespace api {
@@ -109,11 +110,11 @@ inline void load(){
  auto env=bin.wstring()+(count?wstring(L";")+path.data():L"");
  check(SetEnvironmentVariableW(L"PATH",env.c_str())!=0,"OBS helper path");
  dll=LoadLibraryW((bin/L"obs.dll").c_str());
- check(dll!=nullptr,"Не удалось загрузить libobs, код "+std::to_string(GetLastError()));
+ check(dll!=nullptr,ncLang::pick("Не удалось загрузить libobs, код ","Could not load libobs, code ")+std::to_string(GetLastError()));
  #define F(r,n,...) n=reinterpret_cast<decltype(n)>(sym(#n));
  OBS_FUNCTIONS
  #undef F
- check((obs_get_version()>>24)==31,"Для этой сборки нужна версия libobs 31.x");
+ check((obs_get_version()>>24)==31,ncLang::pick("Для этой сборки нужна версия libobs 31.x","This build requires libobs 31.x"));
 }
 inline bool module(S id,bool (*init)(P)=nullptr){
  P mod=nullptr;

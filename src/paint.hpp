@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "runtime.hpp"
 #include <objidl.h>
@@ -5,15 +6,15 @@
 #include <cmath>
 #include "surface.hpp"
 namespace gd=Gdiplus;
-struct Palette {const wchar_t* name;DWORD accent,base,side,card;};
+struct Palette {const wchar_t* name;DWORD accent,base,side,card;const wchar_t* englishName=nullptr;};
 inline constexpr Palette palettes[]={
- {L"Закат",0xffff984e,0xff130d12,0xff1a1016,0xff271920},
- {L"Полярная ночь",0xff8dbeff,0xff080e1a,0xff0f182a,0xff162236},
- {L"Лагуна",0xff55def2,0xff061217,0xff0b1c23,0xff112931},
- {L"Северное сияние",0xff6ce9ae,0xff081410,0xff0e1d1b,0xff162a25},
- {L"Сакура",0xffff91c7,0xff170d18,0xff201321,0xff301d30},
- {L"Титан",0xffd5deed,0xff0e1014,0xff14171d,0xff20242c},
- {L"Ультрафиолет",0xffb49aff,0xff0b0b13,0xff10101b,0xff1a1a29}
+ {L"Закат",0xffff984e,0xff130d12,0xff1a1016,0xff271920,L"Sunset"},
+ {L"Полярная ночь",0xff8dbeff,0xff080e1a,0xff0f182a,0xff162236,L"Polar Night"},
+ {L"Лагуна",0xff55def2,0xff061217,0xff0b1c23,0xff112931,L"Lagoon"},
+ {L"Северное сияние",0xff6ce9ae,0xff081410,0xff0e1d1b,0xff162a25,L"Aurora"},
+ {L"Сакура",0xffff91c7,0xff170d18,0xff201321,0xff301d30,L"Cherry Blossom"},
+ {L"Титан",0xffd5deed,0xff0e1014,0xff14171d,0xff20242c,L"Titanium"},
+ {L"Ультрафиолет",0xffb49aff,0xff0b0b13,0xff10101b,0xff1a1a29,L"Ultraviolet"}
 };
 inline constexpr DWORD brandViolet=0xffac8aff,brandFold=0xff7946e5,brandLight=0xffc7a6ff,brandInk=0xff171129;
 inline DWORD bg=palettes[6].base,rail=palettes[6].side,panel=palettes[6].card,accent=palettes[6].accent,soft=panel+0x050505,border=panel+0x202022;
@@ -179,8 +180,8 @@ inline wstring clockText(int secs){wchar_t s[50];swprintf(s,50,L"%02d:%02d",secs
 inline wstring clipTime(double seconds,bool editor=false){
  int ticks=int(std::lround(std::clamp(seconds,0.,864000.)*100.));
  int whole=ticks/100,frac=ticks%100;
- wstring suffix=(frac<10?L",0":L",")+num(frac);
- if(!editor&&whole<60)return num(whole)+suffix+L" с";
+ wstring suffix=(frac<10?ncLang::pick(L",0",L".0"):ncLang::pick(L",",L"."))+num(frac);
+ if(!editor&&whole<60)return num(whole)+suffix+ncLang::pick(L" с",L" s");
  auto clock=whole<3600?clockText(whole):num(whole/3600)+L":"+clockText(whole%3600);
  return clock+(editor||frac?suffix:L"");
 }

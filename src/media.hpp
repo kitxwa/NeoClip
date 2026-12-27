@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "runtime.hpp"
 // Read only the ISO BMFF index. Never decode the user's recordings here.
@@ -50,7 +51,7 @@ inline Media verifyMp4(const fs::path& path,int expected){
  for(int attempt=0;attempt<12;attempt++){
   info=inspectMp4(path);if(info.ready())break;Sleep(60);
  }
- check(info.ready(),"Не удалось подтвердить запись MP4. Проверьте файл в папке клипов.");
- check(info.audio==expected,"В MP4 найдено дорожек: "+std::to_string(info.audio)+" из "+std::to_string(expected)+". Файл сохранён для проверки.");
+ check(info.ready(),ncLang::pick("Не удалось подтвердить запись MP4. Проверьте файл в папке клипов.","Could not verify MP4. Check the clips folder."));
+ check(info.audio==expected,ncLang::pick("В MP4 найдено дорожек: ","Tracks found in MP4: ")+std::to_string(info.audio)+ncLang::pick(" из "," of ")+std::to_string(expected)+ncLang::pick(". Файл сохранён для проверки.",". File saved for review."));
  return info;
 }

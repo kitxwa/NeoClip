@@ -8,7 +8,7 @@
  unsigned qPaints=0;
  wstring qKey;
  wstring panelKey(){
-  wstring v;
+  wstring v=ncLang::pick(L"ru",L"en");
   for(bool f:{qGrab,c.fpsHud,s.record,s.source,s.buffer,s.ready,s.saving,s.waiting,s.busy,s.muted,c.mic,c.separate,leaving,motion.allowed})v+=f?L'1':L'0';
   for(int i=0;i<6;i++)v+=L"|"+key(i);
   return v+num(int(accent))+num(c.theme)+L"/"+num(c.height)+L"/"+num(c.fps)+L"/"+num(c.byWindow)+L"/"+num(int(std::clamp((s.voiceDb+57)/8,0.f,7.f)))+L"|"+num(qHot)+L"|"+num(qDown);
@@ -140,7 +140,7 @@
    auto k=key(i);
    int w=std::clamp(int(k.size())*7+18,66,100);
    p.rect(346-w,cy-12,w,24,7,opacity(black,.17f),opacity(ink,.23f));
-   p.txt(k.empty()?L"Занято":k,347-w,cy-13,w-2,25,k.size()>10?10:13,ink,1,true);
+   p.txt(k.empty()?ncLang::pick(L"Занято",L"Busy"):k,347-w,cy-13,w-2,25,k.size()>10?10:13,ink,1,true);
   };
   // Only painted when the state changes. Opening and closing reuse the bitmap.
   const float sw=over(5,ready&&!s.saving),on=qMotion.value(32,s.buffer?1.f:0.f,200);
@@ -151,10 +151,10 @@
   p.circle(37,sy,4.5f,s.waiting?0xffffba67:s.buffer?green:muted);
   auto binding=key(0);
   if(binding.size()>8){
-   p.txt(L"Мгновенный повтор",52,sy-23,226,25,16,white,0,true);
+   p.txt(ncLang::pick(L"Мгновенный повтор",L"Instant replay"),52,sy-23,226,25,16,white,0,true);
    p.txt(binding,52,sy+1,231,20,12,muted,0,true);
   }else{
-   p.txt(L"Мгновенный повтор",52,sy-19,180,38,17,white,0,true);
+   p.txt(ncLang::pick(L"Мгновенный повтор",L"Instant replay"),52,sy-19,180,38,17,white,0,true);
    p.txt(binding,226,sy-18,64,36,12,muted,2,true);
   }
   p.fade(301,sy-12,48,25,12.5f,tint(0xff50505e,accent,on),tint(0xff464653,keyColor(),on),30);
@@ -166,7 +166,7 @@
   }else p.rect(24,y,334,55,12,opacity(black,.30f),opacity(white,.09f));
   DWORD ink=save?(violet()?white:black):muted;
   replayIcon(p,46,y+27,ink);
-  p.txt(!s.buffer?L"Повтор выключен":s.saving?L"Сохранение…":s.waiting||!s.source?L"Ожидание сигнала":L"Сохранить повтор",69,y,187,54,17,ink,0,true);
+  p.txt(!s.buffer?ncLang::pick(L"Повтор выключен",L"Replay off"):s.saving?ncLang::pick(L"Сохранение…",L"Saving…"):s.waiting||!s.source?ncLang::pick(L"Ожидание сигнала",L"Waiting for signal"):ncLang::pick(L"Сохранить повтор",L"Save replay"),69,y,187,54,17,ink,0,true);
   keycap(1,y+27,ink);
   float r=over(1,ready&&!s.waiting);
   y=rowY[1]+offset(1);
@@ -176,15 +176,15 @@
   p.arc(46,y+27,11,0,360,rose,1.6f);
   if(s.record)p.rect(41,y+22,10,10,2,white);else p.circle(46,y+27,6,rose);
   ink=ready&&!s.waiting?white:muted;
-  p.txt(s.record?L"Остановить запись":L"Начать запись",69,y,182,54,17,ink,0,true);
+  p.txt(s.record?ncLang::pick(L"Остановить запись",L"Stop recording"):ncLang::pick(L"Начать запись",L"Start recording"),69,y,182,54,17,ink,0,true);
   keycap(2,y+27,ink);
   y=rowY[2]+offset(2);
   bool micAllowed=ready&&!s.waiting&&(!live()||c.mic);
   p.rect(15,y,352,rowH[2],13,tint(panel,accent,.115f*over(2,micAllowed)),border);
   p.icon(mic?0xe720:0xec54,46,y+25,mic?accent:muted,20);
-  p.txt(L"Микрофон",69,y,132,50,16,micAllowed?white:muted,0,true);
+  p.txt(ncLang::pick(L"Микрофон",L"Microphone"),69,y,132,50,16,micAllowed?white:muted,0,true);
   int level=mic?int(std::clamp((s.voiceDb+57)/8,0.f,7.f)):0;
-  if(!mic||!live())p.txt(mic?L"Вкл.":L"Выкл.",182,y,61,50,13,mic?accent:muted,2);
+  if(!mic||!live())p.txt(mic?ncLang::pick(L"Вкл.",L"On"):ncLang::pick(L"Выкл.",L"Off"),182,y,61,50,13,mic?accent:muted,2);
   else for(int j=0;j<7;j++){
    int ht=8+2*(3-std::abs(3-j));
    p.rect(201+j*6,y+25-ht/2,3,ht,1.5f,j<level?accent:0xff666477);
@@ -194,14 +194,14 @@
   float meter=qMotion.value(33,c.fpsHud?1.f:0.f,185);
   p.rect(15,y,352,rowH[6],13,tint(panel,accent,.115f*over(6)),border);
   p.icon(0xe9d9,46,y+24,tint(muted,accent,meter),20);
-  p.txt(L"Показывать FPS при захвате",69,y,228,48,15,white,0,true);
+  p.txt(ncLang::pick(L"Показывать FPS при захвате",L"Show FPS during capture"),69,y,228,48,15,white,0,true);
   p.fade(301,y+12,48,25,12.5f,tint(0xff50505e,accent,meter),tint(0xff464653,keyColor(),meter),30);
   p.circle(313.5f+23*meter,y+24.5f,9.5f,white);
   for(int i=3;i<5;i++){
    float x=rowX[i],v=over(i),py=rowY[i]+offset(i);
    p.rect(x,py,rowW[i],rowH[i],13,tint(rail,accent,.07f+.12f*v),tint(border,accent,.52f*v));
    p.icon(i==3?0xe8b2:0xe713,x+28,py+26,tint(muted,accent,v),19);
-   p.txt(i==3?L"Мои клипы":L"Настройки",x+50,py,120,rowH[i],15,white,0,true);
+   p.txt(i==3?ncLang::pick(L"Мои клипы",L"My clips"):ncLang::pick(L"Настройки",L"Settings"),x+50,py,120,rowH[i],15,white,0,true);
   }
   qMotion.finish(quick);
  }
@@ -229,7 +229,7 @@
   if(i==0&&s.source&&s.buffer&&!s.saving&&!s.waiting){command(SaveClip);quickHide();}
   if(i==1&&!s.waiting)command(ToggleRecording);
   if(i==2&&(!live()||c.mic)&&!s.waiting)command(ToggleMic);
-  else if(i==2&&live()&&!c.mic)notify(L"Для переключения микрофона включите его до запуска захвата.");
+  else if(i==2&&live()&&!c.mic)notify(ncLang::pick(L"Для переключения микрофона включите его до запуска захвата.",L"Enable the microphone before starting capture to toggle it."));
  }
  LRESULT quickEvent(HWND win,UINT m,WPARAM a,LPARAM b){
   auto screen=[&]{POINT p{GET_X_LPARAM(b),GET_Y_LPARAM(b)};ClientToScreen(win,&p);return p;};
@@ -306,7 +306,7 @@
  }
  void toggleQuick(){
   if(quick&&IsWindowVisible(quick)){cue();quickHide();return;}
-  if(!ensureQuick()){notify(L"Не удалось открыть панель",true);return;}
+  if(!ensureQuick()){notify(ncLang::pick(L"Не удалось открыть панель",L"Could not open panel"),true);return;}
   auto grid=gridFor(MonitorFromWindow(GetForegroundWindow(),MONITOR_DEFAULTTOPRIMARY));
   if(grid.scale<=0)return;
   qscale=grid.scale;
@@ -314,7 +314,7 @@
   qMotion.allowed=motion.allowed;
   prepareQuick(int(std::lround(qw*qscale)),int(std::lround(qh*qscale)));
   slidePanel((c.panelSlot%3-1)*int(10*qscale),0,182);
-  if(!quickPresent()){notify(L"Не удалось показать панель",true);return;}
+  if(!quickPresent()){notify(ncLang::pick(L"Не удалось показать панель",L"Could not show panel"),true);return;}
   cue();
   SetWindowPos(quick,HWND_TOPMOST,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOACTIVATE|SWP_SHOWWINDOW);
   qStart=GetTickCount64();

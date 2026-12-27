@@ -13,7 +13,7 @@ using System.Reflection;
 class Setup{
  static void Extract(string dest){
   string root=Path.GetFullPath(dest)+Path.DirectorySeparatorChar;
-  if(Directory.Exists(root))throw new IOException("Папка NeoClip уже существует. Выберите другую папку, чтобы сохранить предыдущую версию.");
+  if(Directory.Exists(root))throw new IOException(Lang.T("Папка NeoClip уже существует. Выберите другую папку, чтобы сохранить предыдущую версию.","The NeoClip folder already exists. Choose another folder to keep your previous version."));
   Directory.CreateDirectory(root);
   using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Payload"))
   using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
@@ -29,7 +29,7 @@ class Setup{
 
   foreach(var item in Package.Inventory("Inventory")){
    string path=Package.Target(root,item.Key);
-   if(!File.Exists(path)||Package.Digest(path)!=item.Value)throw new IOException("Не удалось проверить файл "+item.Key+". Загрузите установщик заново.");
+   if(!File.Exists(path)||Package.Digest(path)!=item.Value)throw new IOException(Lang.T("Не удалось проверить файл ","Could not verify file ")+item.Key+Lang.T(". Загрузите установщик заново.",". Download the installer again."));
   }
  }
  static void Install(string dest,bool update){
@@ -54,14 +54,14 @@ class Setup{
    return;
   }
   if(!update)using(var entries=Directory.EnumerateFileSystemEntries(root).GetEnumerator()){
-   if(entries.MoveNext())throw new IOException("Папка не пуста. Выберите другую папку.");
+   if(entries.MoveNext())throw new IOException(Lang.T("Папка не пуста. Выберите другую папку.","Folder not empty. Choose another folder."));
   }
   var current=Package.Inventory("Inventory");
   var history=new List<Dictionary<string,string>>();
   foreach(string key in Assembly.GetExecutingAssembly().GetManifestResourceNames())
    if(key=="Previous"||key.StartsWith("Patch-",StringComparison.Ordinal))history.Add(Package.Inventory(key));
   if(update&&!File.Exists(Package.Target(root,@"bin\64bit\NeoClip08.exe"))&&!File.Exists(Package.Target(root,"NeoClip.exe")))
-   throw new IOException("В выбранной папке не найдена NeoClip.");
+   throw new IOException(Lang.T("В выбранной папке не найдена NeoClip.","NeoClip was not found in this folder."));
   Package.CheckIdle(root);
   var replace=new List<string>();
   foreach(var item in current){
@@ -73,7 +73,7 @@ class Setup{
      string expected;
      return version.TryGetValue(item.Key,out expected)&&sum==expected;
     }))
-     throw new IOException("Файл изменён вручную. Чтобы его сохранить, выберите новую папку установки.\n"+path);
+     throw new IOException(Lang.T("Файл изменён вручную. Чтобы его сохранить, выберите новую папку установки.\n","File modified. To keep it, choose a new installation folder.\n")+path);
    }
    replace.Add(item.Key);
   }
@@ -129,7 +129,7 @@ class Setup{
      if(backups.ContainsKey(file))File.Move(backups[file],file);
     }catch{clean=false;}
    }
-   if(!clean)throw new IOException("Обновление не завершено. Сохранены резервные копии в папке\n"+stage);
+   if(!clean)throw new IOException(Lang.T("Обновление не завершено. Сохранены резервные копии в папке\n","Update incomplete. Backups saved in\n")+stage);
    throw;
   }finally{
    if(clean){
@@ -150,7 +150,7 @@ class Setup{
   bool test=args.Length==2&&(args[0]=="--verify"||args[0]=="--verify-upgrade");
   try{
    Application.EnableVisualStyles();
-   if(!Environment.Is64BitOperatingSystem)throw new Exception("Требуется 64-разрядная Windows.");
+   if(!Environment.Is64BitOperatingSystem)throw new Exception(Lang.T("Требуется 64-разрядная Windows.","64-bit Windows required."));
    if(test){Install(args[1],args[0]=="--verify-upgrade");return 0;}
    if(args.Length==4&&(args[0]=="--auto"||args[0]=="--verify-auto")){
     test=args[0]=="--verify-auto";

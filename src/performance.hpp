@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "presents.hpp"
 #include "motion.hpp"
@@ -69,9 +70,9 @@ struct Session{
   add(s,foreground);
  }
  void write(const fs::path&path)const{
-  check(!rows.empty(),"Пока нет замеров FPS");
+  check(!rows.empty(),ncLang::pick("Пока нет замеров FPS","No FPS samples yet"));
   std::ostringstream data;
-  data<<"\xef\xbb\xbf"<<"Секунда сеанса;Секунда записи;FPS захвата;FPS игры;Пропусков;Занято ОЗУ (%);NeoClip (МБ);Просадка захвата;Просадка игры;Нет источника;Смена активного окна;Время замера;От старта (мс);Источник FPS игры;Код DXGI;Повтор;Позиция в повторе (мс)\r\n";
+  data<<"\xef\xbb\xbf"<<ncLang::pick("Секунда сеанса;Секунда записи;FPS захвата;FPS игры;Пропусков;Занято ОЗУ (%);NeoClip (МБ);Просадка захвата;Просадка игры;Нет источника;Смена активного окна;Время замера;От старта (мс);Источник FPS игры;Код DXGI;Повтор;Позиция в повторе (мс)\r\n","Session second;Recording second;Capture FPS;Game FPS;Dropped;RAM used (%);NeoClip (MB);Capture dip;Game dip;No source;Focus changed;Sample time;Elapsed (ms);Game FPS source;DXGI code;Replay;Replay position (ms)\r\n");
   size_t firstClip=0;
   for(auto&s:rows){
    data<<s.second<<';';if(s.record>=0)data<<s.record;
@@ -94,10 +95,10 @@ struct Session{
   }
   auto text=data.str();
   auto file=CreateFileW(path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
-  check(file!=INVALID_HANDLE_VALUE,"Не удалось создать отчёт");
+  check(file!=INVALID_HANDLE_VALUE,ncLang::pick("Не удалось создать отчёт","Could not create report"));
   DWORD n=0;bool ok=WriteFile(file,text.data(),DWORD(text.size()),&n,nullptr)&&n==text.size();
   CloseHandle(file);if(!ok)DeleteFileW(path.c_str());
-  check(ok,"Ошибка записи отчёта");
+  check(ok,ncLang::pick("Ошибка записи отчёта","Could not write report"));
  }
 };
 inline void chart(Canvas&p,const Session&session,float x,float y,float w,float h,bool game,int length,int commonPeak=0){
@@ -140,7 +141,7 @@ struct Hud{
   auto column=[&](int cx,bool game){
    auto hue=ink(game);int n=value(game);
    p.txt(n?num(n):L"—",cx,y+11,82,28,21,white,1,true);
-   p.txt(game?L"ИГРА":L"ЗАХВАТ",cx,y+38,82,17,11,hue,1,true);
+   p.txt(game?ncLang::pick(L"ИГРА",L"GAME"):ncLang::pick(L"ЗАХВАТ",L"CAPTURE"),cx,y+38,82,17,11,hue,1,true);
   };
   if(!mode){
    column(x+11,true);column(x+99,false);p.line(x+96,y+18,x+96,y+52,border);
@@ -149,12 +150,12 @@ struct Hud{
    p.glow(x+24,y+35,15,18,color,.21f+.16f*pulse);
    p.circle(x+24,y+35,3.8f,color);
    p.txt(n?num(n):L"—",x+36,y+9,69,51,26,white,1,true);
-   p.txt(mode==1?L"ИГРА":L"ЗАХВАТ",x+105,y+12,72,23,12,color,1,true);
+   p.txt(mode==1?ncLang::pick(L"ИГРА",L"GAME"):ncLang::pick(L"ЗАХВАТ",L"CAPTURE"),x+105,y+12,72,23,12,color,1,true);
    p.txt(L"FPS",x+105,y+33,72,22,12,muted,1,true);
   }
   if(example&&!x&&!y){
    p.rect(67,0,58,14,6,rail,opacity(color,.42f));
-   p.txt(L"ПРИМЕР",67,0,58,14,9,white,1,true);
+   p.txt(ncLang::pick(L"ПРИМЕР",L"SAMPLE"),67,0,58,14,9,white,1,true);
   }
  }
  HDC dc=nullptr;HBITMAP image=nullptr;HGDIOBJ original=nullptr;

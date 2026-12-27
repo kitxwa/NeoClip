@@ -43,11 +43,11 @@
   }else hud.hide();
  }
  void performancePage(Canvas&p){
-  toggle(p,FpsOverlay,L"Показывать FPS при захвате",284,179,658,c.fpsHud,true,0xe9d9);
-  p.txt(L"Что показывать",284,232,644,34,16,muted,0,true);
-  segments(p,FpsSource,c.fpsMode,{{1,L"Игра"},{2,L"Захват"},{0,L"Игра и захват"}},282,269,664,true);
-  p.txt(L"Положение на экране",284,331,356,35,16,muted,0,true);
-  button(p,ShowSample,L"Пример на экране",731,328,211,39,false,true,0xe7b3);
+  toggle(p,FpsOverlay,ncLang::pick(L"Показывать FPS при захвате",L"Show FPS during capture"),284,179,658,c.fpsHud,true,0xe9d9);
+  p.txt(ncLang::pick(L"Что показывать",L"Display"),284,232,644,34,16,muted,0,true);
+  segments(p,FpsSource,c.fpsMode,{{1,ncLang::pick(L"Игра",L"Game")},{2,ncLang::pick(L"Захват",L"Capture")},{0,ncLang::pick(L"Игра и захват",L"Game and capture")}},282,269,664,true);
+  p.txt(ncLang::pick(L"Положение на экране",L"Position"),284,331,356,35,16,muted,0,true);
+  button(p,ShowSample,ncLang::pick(L"Пример на экране",L"Show preview"),731,328,211,39,false,true,0xe7b3);
   p.fade(284,382,658,189,15,tint(rail,accent,.07f),bg,33);
   p.rect(284,382,658,189,15,0,border);
   wave(p,309,473,606,116,opacity(accent,.15f),16);
@@ -64,9 +64,9 @@
     performance::Session example;example.target=c.fps;
     performance::Hud::draw(p,example,true,0,c.fpsMode,x+3,y-4);
    }else{
-    auto label=j==0?L"Слева вверху":j==1?L"Справа вверху":j==2?L"Слева внизу":L"Справа внизу";
+    auto label=j==0?ncLang::pick(L"Слева вверху",L"Top left"):j==1?ncLang::pick(L"Справа вверху",L"Top right"):j==2?ncLang::pick(L"Слева внизу",L"Bottom left"):ncLang::pick(L"Справа внизу",L"Bottom right");
     p.txt(label,x,y,198,62,15,tint(muted,white,a),1,true);
    }
   }
-  p.txt(c.fpsMode==2?L"Счётчик показывает частоту записи.":L"Прочерк появится, если FPS игры недоступен.",284,580,656,36,15,muted);
+  p.txt(c.fpsMode==2?ncLang::pick(L"Счётчик показывает частоту записи.",L"Shows the recording frame rate."):ncLang::pick(L"Прочерк появится, если FPS игры недоступен.",L"A dash means game FPS is unavailable."),284,580,656,36,15,muted);
  }

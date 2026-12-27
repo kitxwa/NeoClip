@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 6 · RU / EN
+
+Язык выбирается при установке и в настройках. Можно переключаться во время записи. Язык сохраняется отдельно от параметров захвата.
+
+Choose Russian or English during setup or switch in Settings while recording. The overlay, tray and notifications follow your choice.
+
 ## Ревизия 5
 
 Единый установщик работает без сети. Можно добавить ярлык на рабочий стол и включить запуск вместе с Windows. При обновлении установщик сохраняет выбор для этой копии.

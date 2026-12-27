@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "studio.hpp"
 #include "signal.hpp"
@@ -36,13 +37,13 @@ class Worker {
     bool wasRecording=cap.rec!=nullptr;
     if(wasRecording){
      try{cap.stopRecord();studio::remember(cap.latest,cap.cfg.names());st.last=cap.latest;st.audioCount=cap.latestInfo.audio;}
-     catch(...){reason+=L" Проверьте файл записи.";}
+     catch(...){reason+=ncLang::pick(L" Проверьте файл записи.",L" Check the recording file.");}
     }
     cap.clear();encoded=-1;lost={};
-    if(wasRecording)reason+=L" Запись остановлена.";
+    if(wasRecording)reason+=ncLang::pick(L" Запись остановлена.",L" Recording stopped.");
     if(requested){
      nextTry=steady_clock::now()+seconds(3);
-     reason+=L" Повтор включён, жду источник.";
+     reason+=ncLang::pick(L" Повтор включён, жду источник.",L" Replay on, waiting for source.");
     }
     announce(reason,true);
    };
@@ -65,15 +66,15 @@ class Worker {
      }
      const auto &c=task.second;
      if(requested&&!cap.replay()&&!cap.buf){
-      if(task.first==ToggleBuffer){requested=false;task.first=Job{};announce(L"Повтор выключен",false,{},Signal::BufferOff);}
-      else if(task.first!=Job{})throw std::runtime_error("Дождитесь восстановления источника или выключите повтор");
+      if(task.first==ToggleBuffer){requested=false;task.first=Job{};announce(ncLang::pick(L"Повтор выключен",L"Replay off"),false,{},Signal::BufferOff);}
+      else if(task.first!=Job{})throw std::runtime_error(ncLang::pick("Дождитесь восстановления источника или выключите повтор","Wait for the source or turn off replay"));
       else if(!quitting&&steady_clock::now()>=nextTry){
        try{
         // Never widen a window capture to a monitor, or select a different device.
         if(!resume.generated){
          auto rows=resume.byWindow?choices("window_capture","window"):choices("monitor_capture","monitor_id");
          auto row=std::find_if(rows.begin(),rows.end(),[&](auto& r){return r.id==(resume.byWindow?resume.window:resume.monitor.id);});
-         check(row!=rows.end(),"Источник недоступен");
+         check(row!=rows.end(),ncLang::pick("Источник недоступен","Source unavailable"));
          if(!resume.byWindow)resume.monitor=*row;
         }
         resume.startMuted=st.muted;
@@ -83,14 +84,14 @@ class Worker {
      }
      if(task.first==ToggleBuffer||task.first==ToggleRecording){
       bool replay=task.first==ToggleBuffer;
-      if(replay&&requested){cap.stopBuffer();requested=false;announce(L"Повтор выключен",false,{},Signal::BufferOff);}
+      if(replay&&requested){cap.stopBuffer();requested=false;announce(ncLang::pick(L"Повтор выключен",L"Replay off"),false,{},Signal::BufferOff);}
       else if(!replay&&cap.recording()){cap.stopRecord();studio::remember(cap.latest,cap.cfg.names());st.last=cap.latest;st.audioCount=cap.latestInfo.audio;announce(st.last.filename().wstring(),false,cap.latestInfo,Signal::Recorded);}
       else{
        if(!cap.live()){
         attempted=false;st.muted=false;lost={};
         if(c.byWindow){
          auto rows=choices("window_capture","window");
-         check(std::any_of(rows.begin(),rows.end(),[&](auto &v){return v.id==c.window;}),"Выберите открытое окно");
+         check(std::any_of(rows.begin(),rows.end(),[&](auto &v){return v.id==c.window;}),ncLang::pick("Выберите открытое окно","Choose an open window"));
         }
        }
        cap.beginChecked(c,replay);
@@ -101,7 +102,7 @@ class Worker {
       }
      }
      if(task.first==SaveClip){
-      check(cap.sourceReady(),"Источник пока не передаёт изображение");
+      check(cap.sourceReady(),ncLang::pick("Источник пока не передаёт изображение","No video from source yet"));
       auto when=GetTickCount64();cap.save();saveTime=when;
      }
      if(task.first==SetGain&&cap.live()){
@@ -111,22 +112,22 @@ class Worker {
       resume.systemGain=cap.cfg.systemGain=c.systemGain;resume.micGain=cap.cfg.micGain=c.micGain;
      }
      if(task.first==ToggleMic){
-      check(cap.mic,"Включите микрофон перед стартом");st.muted=!st.muted;
+      check(cap.mic,ncLang::pick("Включите микрофон перед стартом","Enable the microphone before starting"));st.muted=!st.muted;
       obs_source_set_muted(cap.mic,st.muted);auto kind=st.muted?Signal::MicOff:Signal::MicOn;announce(caption(kind),false,{},kind);
      }
      if(cap.rec&&!cap.recording()){
       Capture::halt(cap.rec);if(!cap.buf)cap.clear();
-      announce(L"Запись прервана. Проверьте место на диске.",true);
+      announce(ncLang::pick(L"Запись прервана. Проверьте место на диске.",L"Recording interrupted. Check disk space."),true);
      }
-     if(cap.buf&&!cap.replay())disconnected(L"Буфер прерван.");
+     if(cap.buf&&!cap.replay())disconnected(ncLang::pick(L"Буфер прерван.",L"Buffer interrupted."));
      if(cap.live()){
       auto now=steady_clock::now();
       int frames=obs_output_get_total_frames(cap.recording()?cap.rec:cap.buf);
       if(frames!=encoded){advancing=now;encoded=frames;}
-      else if(now-advancing>seconds(5)&&!cap.saving)disconnected(L"Кодировщик не выдаёт кадры.");
+      else if(now-advancing>seconds(5)&&!cap.saving)disconnected(ncLang::pick(L"Кодировщик не выдаёт кадры.",L"Encoder is not producing frames."));
       if(cap.sourceReady()){
        lost={};
-       if(!st.source&&st.waiting)announce(L"Захват возобновлён");
+       if(!st.source&&st.waiting)announce(ncLang::pick(L"Захват возобновлён",L"Capture resumed"));
       }else if(cap.live()&&!cap.saving){
        if(!lost.time_since_epoch().count())lost=now;
        if(now-lost>milliseconds(2600) && !attempted && cap.cfg.method==0){
@@ -134,13 +135,13 @@ class Worker {
         obs_source_update(cap.src,settings.p);
         cap.cfg.method=cap.cfg.byWindow?1:2;attempted=true;lost=now;
        }else if(now-lost>seconds(6)){
-        disconnected(L"Нет изображения.");
+        disconnected(ncLang::pick(L"Нет изображения.",L"No video."));
        }
       }
       if(cap.recording()&&now-start>seconds(3)){
        start=now;std::error_code ec;
        auto space=fs::space(cap.cfg.folder,ec);
-       if(ec||space.available<150ull*1024*1024){cap.stopRecord();throw std::runtime_error("Запись остановлена. Проверьте свободное место");}
+       if(ec||space.available<150ull*1024*1024){cap.stopRecord();throw std::runtime_error(ncLang::pick("Запись остановлена. Проверьте свободное место","Recording stopped. Check disk space"));}
       }
      }
     }catch(const std::exception&e){announce(wide(e.what()),true);}

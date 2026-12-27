@@ -12,7 +12,7 @@ struct FilterApi {
  #undef DECL
  FilterApi(){
   auto mod=LoadLibraryW((api::root/L"bin/64bit/avfilter-10.dll").c_str());
-  check(mod,"Не удалось загрузить обработку звука");
+  check(mod,ncLang::pick("Не удалось загрузить обработку звука","Could not load audio processing"));
   #define RES(r,n,...) n=reinterpret_cast<decltype(n)>(GetProcAddress(mod,#n));check(n!=nullptr,#n);
   FILTER_FUNCS(RES)
   #undef RES
@@ -25,15 +25,15 @@ struct AudioFormat {
  Frame* converted=lib().av_frame_alloc();Rate clock{},original{};
  ~AudioFormat(){if(converted)lib().av_frame_free(&converted);if(graph)a.avfilter_graph_free(&graph);}
  void append(C name,string args){
-  check(graph&&converted,"Мало памяти для звука");Opaque stage{};
-  auto filter=a.avfilter_get_by_name(name);check(filter,string("Нет фильтра ")+name);
-  ok(a.avfilter_graph_create_filter(&stage,filter,name,args.empty()?nullptr:args.c_str(),nullptr,graph),"Формат звука");
-  if(tail)ok(a.avfilter_link(tail,0,stage,0),"Соединение дорожки");else source=stage;
+  check(graph&&converted,ncLang::pick("Мало памяти для звука","Low memory for audio"));Opaque stage{};
+  auto filter=a.avfilter_get_by_name(name);check(filter,string(ncLang::pick("Нет фильтра ","Missing filter "))+name);
+  ok(a.avfilter_graph_create_filter(&stage,filter,name,args.empty()?nullptr:args.c_str(),nullptr,graph),ncLang::pick("Формат звука","Audio format"));
+  if(tail)ok(a.avfilter_link(tail,0,stage,0),ncLang::pick("Соединение дорожки","Track connection"));else source=stage;
   tail=stage;
  }
  void finishGraph(){
   append("abuffersink","");sink=tail;
-  ok(a.avfilter_graph_config(graph,nullptr),"Преобразование звука");
+  ok(a.avfilter_graph_config(graph,nullptr),ncLang::pick("Преобразование звука","Audio conversion"));
   clock=a.av_buffersink_get_time_base(sink);
  }
  void start(Stream*s,int fmt){
@@ -45,10 +45,10 @@ struct AudioFormat {
   append("asetnsamples","n=1024:p=1");finishGraph();
  }
  template<class Fn>void feed(Frame*f,Fn deliver){
-  ok(a.av_buffersrc_add_frame_flags(source,f,8),"Передача аудио");
+  ok(a.av_buffersrc_add_frame_flags(source,f,8),ncLang::pick("Передача аудио","Audio transfer"));
   for(;;){
    auto r=a.av_buffersink_get_frame(sink,converted);if(r==eof||r==-11)return;
-   ok(r,"Преобразование дорожки");
+   ok(r,ncLang::pick("Преобразование дорожки","Track conversion"));
    converted->pts=ticks(secs(converted->pts,clock),original);deliver(converted);lib().av_frame_unref(converted);
   }
  }

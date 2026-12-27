@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "studio.hpp"
 #include <condition_variable>
@@ -34,7 +35,7 @@ class Library {
     for(auto &plan:work){
      feedback.progress=0;
      try{
-      if(feedback.cancel)throw std::runtime_error("Экспорт отменён");
+      if(feedback.cancel)throw std::runtime_error(ncLang::pick("Экспорт отменён","Export canceled"));
       r.file=save(plan,feedback);r.outputs.push_back(r.file);r.saved++;completed++;
      }catch(const std::exception&e){r.error=wide(e.what());break;}
     }

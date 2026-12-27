@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "engine.hpp"
 #include <map>
@@ -43,7 +44,7 @@ struct Lib:Api{
   #undef CODECS
   #undef UTILS
   #undef SCALE
-  check((avutil_version()>>16)==59,"Версия библиотеки видео не поддерживается");
+  check((avutil_version()>>16)==59,ncLang::pick("Версия библиотеки видео не поддерживается","Unsupported video library version"));
  }
 };
 inline Lib& lib(){static Lib a;return a;}
@@ -61,12 +62,12 @@ struct Codec{
  std::unique_ptr<AudioFormat> normalize;
  Lib& a=lib();Opaque ctx=nullptr;
  Frame*f=a.av_frame_alloc();
- Codec(){check(f,"Мало памяти");}
+ Codec(){check(f,ncLang::pick("Мало памяти","Low memory"));}
  Codec(const Codec&)=delete;
  ~Codec(){a.av_frame_free(&f);if(ctx)a.avcodec_free_context(&ctx);}
  void init(Opaque impl,Opaque params){
-  check(impl,"Кодек не поддерживается");ctx=a.avcodec_alloc_context3(impl);check(ctx,"Не удалось открыть кодек");
-  ok(a.avcodec_parameters_to_context(ctx,params),"Настройки потока");
+  check(impl,ncLang::pick("Кодек не поддерживается","Unsupported codec"));ctx=a.avcodec_alloc_context3(impl);check(ctx,ncLang::pick("Не удалось открыть кодек","Could not open codec"));
+  ok(a.avcodec_parameters_to_context(ctx,params),ncLang::pick("Настройки потока","Stream settings"));
  }
  void option(C key,string value){ok(a.av_opt_set(ctx,key,value.c_str(),1),key);}
  void decoder(Stream*s,bool viewing=false){
@@ -74,14 +75,14 @@ struct Codec{
   auto impl=a.avcodec_find_decoder(((Params*)s->codec)->id);init(impl,s->codec);
   option("threads",audioStream?"1":viewing?std::to_string(std::clamp(std::thread::hardware_concurrency()/2,3u,8u)):"2");
   if(viewing&&!audioStream)option("skip_loop_filter","8"); // AVDISCARD_NONREF, preview only
-  ok(a.avcodec_open2(ctx,impl,nullptr),"Декодирование");
+  ok(a.avcodec_open2(ctx,impl,nullptr),ncLang::pick("Декодирование","Decoding"));
  }
  template<class Fn>void decode(Packet*packet,Fn feed){
-  ok(a.avcodec_send_packet(ctx,packet),"Ошибка чтения потока");
+  ok(a.avcodec_send_packet(ctx,packet),ncLang::pick("Ошибка чтения потока","Stream read error"));
   for(;;){
    auto r=a.avcodec_receive_frame(ctx,f);
    if(r==-11||r==eof){if(!packet&&normalize){normalize->feed(nullptr,feed);normalize.reset();}return;}
-   ok(r,"Ошибка чтения кадра");
+   ok(r,ncLang::pick("Ошибка чтения кадра","Frame read error"));
    if(audioStream&&!normalize){
     auto p=(Params*)audioStream->codec;
     if(p->sampleRate!=48000||p->layout.channels!=2||f->format!=8||f->samples!=1024){
@@ -113,15 +114,15 @@ struct Input {
   return true;
  }
  void open(const fs::path&path,bool viewing=false){
-  check(p,"Мало памяти");
-  ok(a.avformat_open_input(&ic,path8(path).c_str(),nullptr,nullptr),"Не удалось открыть клип");
-  check(ic->count>=2&&ic->count<=7,"Выберите MP4 с видео и звуком AAC");
-  if(!viewing||!indexedPreview())ok(a.avformat_find_stream_info(ic,nullptr),"Ошибка чтения дорожек");
+  check(p,ncLang::pick("Мало памяти","Low memory"));
+  ok(a.avformat_open_input(&ic,path8(path).c_str(),nullptr,nullptr),ncLang::pick("Не удалось открыть клип","Could not open clip"));
+  check(ic->count>=2&&ic->count<=7,ncLang::pick("Выберите MP4 с видео и звуком AAC","Choose an MP4 with video and AAC audio"));
+  if(!viewing||!indexedPreview())ok(a.avformat_find_stream_info(ic,nullptr),ncLang::pick("Ошибка чтения дорожек","Could not read tracks"));
   auto v=ic->streams[0];auto info=(Params*)v->codec;
   width=info->width;height=info->height;tb=v->tb;
-  check(info->type==0&&width>0&&height>0&&width<=8192&&height<=8192&&tb.d>0&&tb.n>0,"Неизвестный формат видео");
+  check(info->type==0&&width>0&&height>0&&width<=8192&&height<=8192&&tb.d>0&&tb.n>0,ncLang::pick("Неизвестный формат видео","Unknown video format"));
   duration=secs(v->duration,tb);
-  check(duration>.01&&duration<864000,"Клип ещё записывается или повреждён");
+  check(duration>.01&&duration<864000,ncLang::pick("Клип ещё записывается или повреждён","Clip is still recording or damaged"));
   fps=int(std::lround((v->frames>0?v->frames:a.avformat_index_get_entries_count(v))/duration));
   if(a.avformat_index_get_entries_count(v)>2){
    auto delta=a.avformat_index_get_entry(v,2)->time-a.avformat_index_get_entry(v,1)->time;
@@ -131,11 +132,11 @@ struct Input {
   audio=int(ic->count)-1;
   for(unsigned i=1;i<ic->count;i++){
    auto audioInfo=(Params*)ic->streams[i]->codec;
-   check(audioInfo->type==1&&audioInfo->sampleRate>=8000&&audioInfo->sampleRate<=192000&&(audioInfo->layout.channels==1||audioInfo->layout.channels==2),"Нужен звук моно или стерео");
+   check(audioInfo->type==1&&audioInfo->sampleRate>=8000&&audioInfo->sampleRate<=192000&&(audioInfo->layout.channels==1||audioInfo->layout.channels==2),ncLang::pick("Нужен звук моно или стерео","Mono or stereo audio required"));
   }
  }
  void seek(double pos){
-  if(pos>.001)ok(a.av_seek_frame(ic,0,ticks(pos,tb),1),"Ошибка перемотки");
+  if(pos>.001)ok(a.av_seek_frame(ic,0,ticks(pos,tb),1),ncLang::pick("Ошибка перемотки","Seek error"));
  }
  ~Input(){if(p)a.av_packet_free(&p);if(ic)a.avformat_close_input(&ic);}
 };
@@ -146,12 +147,12 @@ struct Scale {
   uint8_t* data[8];std::copy_n(f->plane,8,data);
   if(!cropW){cropW=f->width;cropH=f->height;}
   if(x||y){
-   check(f->format==0||f->format==12,"Кадрирование доступно для видео 8 бит");
+   check(f->format==0||f->format==12,ncLang::pick("Кадрирование доступно для видео 8 бит","Cropping requires 8-bit video"));
    for(int i=0;i<3;i++)data[i]+=(x>>int(i!=0))+(y>>int(i!=0))*f->pitch[i];
   }
   ctx=lib().sws_getCachedContext(ctx,cropW,cropH,f->format,w,h,format,2,nullptr,nullptr,nullptr);
-  check(ctx,"Не удалось изменить размер кадра");
-  check(lib().sws_scale(ctx,data,f->pitch,0,cropH,planes,strides)==h,"Ошибка масштабирования");
+  check(ctx,ncLang::pick("Не удалось изменить размер кадра","Could not resize frame"));
+  check(lib().sws_scale(ctx,data,f->pitch,0,cropH,planes,strides)==h,ncLang::pick("Ошибка масштабирования","Scaling error"));
  }
 };
 // Fragmented recordings survive an interrupted muxer up to the last complete
@@ -198,14 +199,14 @@ inline void remember(const fs::path&path,const std::vector<string>&names){
 inline Shot preview(const fs::path&path,double when=-1,int maxWidth=352,const std::atomic<unsigned>*generation=nullptr,unsigned request=0){
  Shot pic;pic.path=path;pic.second=when;
  try{
-  if(when<0&&recoverable(path)>0){pic.interrupted=true;pic.error=L"Запись прервалась. Можно восстановить целые фрагменты.";return pic;}
+  if(when<0&&recoverable(path)>0){pic.interrupted=true;pic.error=ncLang::pick(L"Запись прервалась. Можно восстановить целые фрагменты.",L"Recording interrupted. Intact segments can be recovered.");return pic;}
   Input in;in.open(path,true);Codec decoder;decoder.decoder(in.ic->streams[0],maxWidth>=768);
   pic.duration=in.duration;pic.width=in.width;pic.height=in.height;pic.audio=in.audio;pic.fps=in.fps;
   std::ifstream names(trackFile(path),std::ios::binary);
   for(int i=0;i<in.audio;i++){
    string line;std::getline(names,line);
-   wstring name=line=="Mix"?L"Общая":line=="System"?L"Система":line=="Microphone"?L"Микрофон":line=="Window"?L"Окно":line=="Silence"?L"Без звука":wide(line);
-   pic.names.push_back(name.empty()?L"Дорожка "+std::to_wstring(i+1):name);
+   wstring name=line=="Mix"?ncLang::pick(L"Общая",L"Mix"):line=="System"?ncLang::pick(L"Система",L"System"):line=="Microphone"?ncLang::pick(L"Микрофон",L"Microphone"):line=="Window"?ncLang::pick(L"Окно",L"Window"):line=="Silence"?ncLang::pick(L"Без звука",L"Silent"):wide(line);
+   pic.names.push_back(name.empty()?ncLang::pick(L"Дорожка ",L"Track ")+std::to_wstring(i+1):name);
   }
   double pos=std::clamp(when<0?std::min(in.duration*.25,1.0):when,0.,std::max(0.,in.duration-.06));
   in.seek(pos);
@@ -223,7 +224,7 @@ inline Shot preview(const fs::path&path,double when=-1,int maxWidth=352,const st
    in.a.av_packet_unref(in.p);
   }
   if(!pic.pixels)decoder.decode(nullptr,feed);
-  check(bool(pic.pixels),"Кадр недоступен");
+  check(bool(pic.pixels),ncLang::pick("Кадр недоступен","Frame unavailable"));
  }catch(const std::exception&e){pic.error=wide(e.what());}
  return pic;
 }
@@ -269,34 +270,34 @@ struct Output {
   if(p)a.av_packet_free(&p);
  }
  void open(const fs::path&path){
-  check(p,"Мало памяти");ok(a.avformat_alloc_output_context2(&oc,nullptr,"mp4",path8(path).c_str()),"Создание копии");
+  check(p,ncLang::pick("Мало памяти","Low memory"));ok(a.avformat_alloc_output_context2(&oc,nullptr,"mp4",path8(path).c_str()),ncLang::pick("Создание копии","Creating copy"));
  }
  Stream* add(Rate tb){
-  auto stream=a.avformat_new_stream(oc,nullptr);check(stream,"Ошибка добавления дорожки");
+  auto stream=a.avformat_new_stream(oc,nullptr);check(stream,ncLang::pick("Ошибка добавления дорожки","Could not add track"));
   stream->tb=tb;return stream;
  }
  void begin(const fs::path&path){
-  ok(a.avio_open(&oc->io,path8(path).c_str(),2),"Открытие файла");
-  ok(a.avformat_write_header(oc,nullptr),"Запись заголовка");
+  ok(a.avio_open(&oc->io,path8(path).c_str(),2),ncLang::pick("Открытие файла","Opening file"));
+  ok(a.avformat_write_header(oc,nullptr),ncLang::pick("Запись заголовка","Writing header"));
  }
  void end(){
-  ok(a.av_write_trailer(oc),"Ошибка записи MP4");ok(a.avio_closep(&oc->io),"Закрытие MP4");
+  ok(a.av_write_trailer(oc),ncLang::pick("Ошибка записи MP4","MP4 write error"));ok(a.avio_closep(&oc->io),ncLang::pick("Закрытие MP4","Closing MP4"));
  }
  void encode(Codec&codec,Frame*f,int idx,Rate tb){
-  ok(a.avcodec_send_frame(codec.ctx,f),"Ошибка кодирования");
+  ok(a.avcodec_send_frame(codec.ctx,f),ncLang::pick("Ошибка кодирования","Encoding error"));
   for(;;){
    auto r=a.avcodec_receive_packet(codec.ctx,p);
    if(r==-11||r==eof)return;
-   ok(r,"Ошибка кодирования кадра");p->index=idx;
+   ok(r,ncLang::pick("Ошибка кодирования кадра","Frame encoding error"));p->index=idx;
    if(!p->duration)p->duration=idx?1024:1;
    a.av_packet_rescale_ts(p,tb,oc->streams[idx]->tb);
-   ok(a.av_interleaved_write_frame(oc,p),"Ошибка записи копии");
+   ok(a.av_interleaved_write_frame(oc,p),ncLang::pick("Ошибка записи копии","Could not write copy"));
   }
  }
 };
 struct Parameters {
  Params*p=lib().avcodec_parameters_alloc();
- Parameters(){check(p,"Нет памяти для кодека");}
+ Parameters(){check(p,ncLang::pick("Нет памяти для кодека","Low memory for codec"));}
  ~Parameters(){lib().avcodec_parameters_free(&p);}
 };
 
@@ -321,15 +322,15 @@ struct AudioMix {
   for(int j=1;j<=in.audio;j++)if(plan.audio&(1u<<(j-1))){
    readers[j]=std::make_unique<Codec>();readers[j]->decoder(in.ic->streams[j]);count++;
   }
-  check(count>0,"Выберите хотя бы одну дорожку");
+  check(count>0,ncLang::pick("Выберите хотя бы одну дорожку","Select at least one track"));
   if(!plan.monoVoice)voice=-1;
   total=ticks(plan.to-plan.from,tb);
   if(monitor)return;
   p->type=1;p->id=86018;p->format=8;p->sampleRate=48000;p->layout={1,2,3,nullptr};p->bitrate=kbps*1000;
   auto impl=lib().avcodec_find_encoder_by_name("aac");enc.init(impl,p);
   enc.option("time_base","1/48000");enc.option("flags","+global_header");
-  ok(lib().avcodec_open2(enc.ctx,impl,nullptr),"Кодировщик звука");
-  ok(lib().avcodec_parameters_from_context(out.add(tb)->codec,enc.ctx),"Дорожка AAC");
+  ok(lib().avcodec_open2(enc.ctx,impl,nullptr),ncLang::pick("Кодировщик звука","Audio encoder"));
+  ok(lib().avcodec_parameters_from_context(out.add(tb)->codec,enc.ctx),ncLang::pick("Дорожка AAC","AAC track"));
   total=ticks(plan.to-plan.from,tb);
  }
  void flush(Output&out,int64_t until){
@@ -337,7 +338,7 @@ struct AudioMix {
   while(cursor<until&&cursor<total){
    auto &b=pending[cursor/1024];
    if(monitor){monitor(b,int(std::min<int64_t>(1024,total-cursor)));pending.erase(cursor/1024);cursor+=1024;continue;}
-   ok(lib().av_frame_make_writable(model),"Аудиобуфер");
+   ok(lib().av_frame_make_writable(model),ncLang::pick("Аудиобуфер","Audio buffer"));
    model->pts=cursor;model->samples=int(std::min<int64_t>(1024,total-cursor));
    for(int ch=0;ch<2;ch++)for(int k=0;k<model->samples;k++)
     reinterpret_cast<float*>(model->plane[ch])[k]=std::clamp(b.samples[ch][k],-.999f,.999f);
@@ -354,14 +355,14 @@ struct AudioMix {
   if(!readers[idx])return;
   auto base=in.ic->streams[idx]->tb;
   readers[idx]->decode(p,[&](Frame*f){
-   check(f->format==8&&f->samples<=1024&&f->plane[1],"Требуется стерео AAC");
+   check(f->format==8&&f->samples<=1024&&f->plane[1],ncLang::pick("Требуется стерео AAC","Stereo AAC required"));
    int64_t first=ticks(secs(f->pts,base)-plan.from,tb);
    if(first>=total||first+f->samples<=0)return;
    if(!model){
     model=enc.f; // allocate a writable frame using the decoder's stereo layout
     auto &a=lib();auto mod=GetModuleHandleW(L"avutil-59.dll");
     auto ref=reinterpret_cast<int(*)(Frame*,const Frame*)>(GetProcAddress(mod,"av_frame_ref"));
-    check(ref&&f->samples==1024,"Не удалось открыть аудиобуфер");ok(ref(model,f),"Копирование звука");
+    check(ref&&f->samples==1024,ncLang::pick("Не удалось открыть аудиобуфер","Could not open audio buffer"));ok(ref(model,f),ncLang::pick("Копирование звука","Copying audio"));
    }
    seen=true;flush(out,first-(monitor?4096:48000));
    auto *l=reinterpret_cast<float*>(f->plane[0]),*r=reinterpret_cast<float*>(f->plane[1]);
@@ -376,7 +377,7 @@ struct AudioMix {
    }
   });
  }
- void finish(Output&out){check(seen,"Нет звука в выбранном отрезке");flush(out,total);out.encode(enc,nullptr,1,tb);}
+ void finish(Output&out){check(seen,ncLang::pick("Нет звука в выбранном отрезке","No audio in selection"));flush(out,total);out.encode(enc,nullptr,1,tb);}
 };
 inline int even(double v){return std::max(2,2*int(v*.5+.5));}
 struct Video {
@@ -409,13 +410,13 @@ struct Video {
   enc.option("time_base","1/"+std::to_string(fps));enc.option("threads","3");enc.option("preset","veryfast");
   enc.option("flags","+global_header");enc.option("g",std::to_string(2*fps));enc.option("bf","0");
   enc.option("maxrate",std::to_string(kbps*1000));enc.option("bufsize",std::to_string(kbps*1300));
-  ok(a.avcodec_open2(enc.ctx,impl,nullptr),"Кодировщик H.264");
-  ok(a.avcodec_parameters_from_context(out.add(tb)->codec,enc.ctx),"Дорожка видео");
-  auto f=enc.f;f->width=w;f->height=h;f->format=0;ok(a.av_frame_get_buffer(f,32),"Видеобуфер");
+  ok(a.avcodec_open2(enc.ctx,impl,nullptr),ncLang::pick("Кодировщик H.264","H.264 encoder"));
+  ok(a.avcodec_parameters_from_context(out.add(tb)->codec,enc.ctx),ncLang::pick("Дорожка видео","Video track"));
+  auto f=enc.f;f->width=w;f->height=h;f->format=0;ok(a.av_frame_get_buffer(f,32),ncLang::pick("Видеобуфер","Video buffer"));
  }
  void process(Frame*frame,double time,Output&out){
   auto i=ticks(time,tb);if(i<=last||time<-.00001)return;
-  auto f=enc.f;ok(lib().av_frame_make_writable(f),"Память видеокадра");
+  auto f=enc.f;ok(lib().av_frame_make_writable(f),ncLang::pick("Память видеокадра","Video frame memory"));
   uint8_t* dst[4]{};
   for(int j=0;j<3;j++){
    int s=int(j!=0);
@@ -430,33 +431,33 @@ struct Feedback{std::atomic<int> progress{0};std::atomic<bool> cancel{false};};
 inline void render(Plan plan,const fs::path&path,double factor,Feedback& feedback){
  Input in;in.open(plan.source);Output out;out.open(path);
  plan.to=std::min(plan.to,in.duration);auto len=plan.to-plan.from;
- check(plan.from>=0&&len>=.1&&plan.position>=0&&plan.position<=1,"Проверьте границы клипа");
+ check(plan.from>=0&&len>=.1&&plan.position>=0&&plan.position<=1,ncLang::pick("Проверьте границы клипа","Check clip boundaries"));
  // An arbitrary start may be between keyframes. Copying that GOP could expose earlier footage.
  bool convert=plan.limit||plan.shape||plan.profile||plan.from>.00001||plan.to<in.duration-.00001;
  int budget=plan.limit?int(plan.limit*8000*.935*factor/len):plan.profile==2?16000:plan.profile==4?10000:12000;
  int sound=plan.audio?(budget<1200?96:budget<2400?160:320):320*in.audio;
- check(!plan.limit||budget>sound+165,"Сократите отрезок или увеличьте размер файла");
+ check(!plan.limit||budget>sound+165,ncLang::pick("Сократите отрезок или увеличьте размер файла","Shorten selection or increase file size"));
  Video video;AudioMix mix;
  if(convert)video.start(in,out,plan,std::min(24000,budget-sound));
  auto&a=in.a;
  for(unsigned i=convert?1:0;i<in.ic->count;i++){
   if(i&&plan.audio)break;
   auto src=in.ic->streams[i],dst=out.add(src->tb);dst->disposition=src->disposition;
-  ok(a.avcodec_parameters_copy(dst->codec,src->codec),"Копирование дорожек");
+  ok(a.avcodec_parameters_copy(dst->codec,src->codec),ncLang::pick("Копирование дорожек","Copying tracks"));
  }
  if(plan.audio)mix.start(in,out,plan,sound);
  out.begin(path);in.seek(plan.from);
  int result=0;
  int64_t videoCount=0;
  auto decoded=[&](Frame*frame){
-  check(frame->width==in.width&&frame->height==in.height,"Изменилось разрешение записи");
+  check(frame->width==in.width&&frame->height==in.height,ncLang::pick("Изменилось разрешение записи","Recording resolution changed"));
   auto time=secs(frame->pts,in.tb);
   if(time<plan.to-.00001)video.process(frame,time-plan.from,out);
  };
  bool tail=false;
  while((result=a.av_read_frame(in.ic,in.p))>=0){
-  check(!feedback.cancel,"Экспорт отменён");
-  auto p=in.p;int id=p->index;check(unsigned(id)<in.ic->count,"Ошибка индекса");
+  check(!feedback.cancel,ncLang::pick("Экспорт отменён","Export canceled"));
+  auto p=in.p;int id=p->index;check(unsigned(id)<in.ic->count,ncLang::pick("Ошибка индекса","Index error"));
   auto tb=in.ic->streams[id]->tb;
   double time=secs(p->pts,tb);
   if(!id&&time>plan.to+.35){tail=true;break;}
@@ -467,40 +468,40 @@ inline void render(Plan plan,const fs::path&path,double factor,Feedback& feedbac
    auto off=ticks(plan.from,tb);p->pts-=off;p->dts-=off;p->pos=-1;
    if(!id)videoCount++;
    a.av_packet_rescale_ts(p,tb,out.oc->streams[id]->tb);
-   ok(a.av_interleaved_write_frame(out.oc,p),"Ошибка записи потока");
+   ok(a.av_interleaved_write_frame(out.oc,p),ncLang::pick("Ошибка записи потока","Stream write error"));
   }
   a.av_packet_unref(p);
  }
- check(tail||result==eof,"Ошибка чтения файла");
- if(convert){video.decoder.decode(nullptr,decoded);check(video.last>=0,"Нет кадров в отрезке");out.encode(video.enc,nullptr,0,video.tb);}
- else check(videoCount>0,"Нет видео в отрезке");
+ check(tail||result==eof,ncLang::pick("Ошибка чтения файла","File read error"));
+ if(convert){video.decoder.decode(nullptr,decoded);check(video.last>=0,ncLang::pick("Нет кадров в отрезке","No frames in selection"));out.encode(video.enc,nullptr,0,video.tb);}
+ else check(videoCount>0,ncLang::pick("Нет видео в отрезке","No video in selection"));
  if(plan.audio){mix.drain(in,out,plan);mix.finish(out);}
  out.end();
 }
 inline fs::path save(Plan plan,Feedback&feedback){
- check(fs::is_regular_file(plan.source),"Исходный клип недоступен");
+ check(fs::is_regular_file(plan.source),ncLang::pick("Исходный клип недоступен","Original clip unavailable"));
  auto dir=plan.directory.empty()?plan.source.parent_path():plan.directory;
  fs::create_directories(dir);
  auto name=dir/("Clip_"+stamp()+".mp4");
  fs::path tmp=name.wstring()+L".part";
  HANDLE file=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
- check(file!=INVALID_HANDLE_VALUE,"Не удалось создать файл экспорта");CloseHandle(file);
+ check(file!=INVALID_HANDLE_VALUE,ncLang::pick("Не удалось создать файл экспорта","Could not create export file"));CloseHandle(file);
  try{
   if(plan.recovery){
-   auto length=recoverable(plan.source);check(length>0,"Нет целых фрагментов для восстановления");
+   auto length=recoverable(plan.source);check(length>0,ncLang::pick("Нет целых фрагментов для восстановления","No intact segments to recover"));
    std::ifstream in(plan.source,std::ios::binary);
    std::ofstream out(tmp,std::ios::binary|std::ios::trunc);
    std::vector<char> buf(1024*1024);
    for(uint64_t copied=0;copied<length;){
-    check(!feedback.cancel,"Восстановление отменено");
+    check(!feedback.cancel,ncLang::pick("Восстановление отменено","Recovery canceled"));
     auto n=std::min<uint64_t>(length-copied,buf.size());
-    check(bool(in.read(buf.data(),n))&&bool(out.write(buf.data(),n)),"Ошибка копирования фрагмента");
+    check(bool(in.read(buf.data(),n))&&bool(out.write(buf.data(),n)),ncLang::pick("Ошибка копирования фрагмента","Could not copy segment"));
     copied+=n;feedback.progress=int(98.*copied/length);
    }
-   out.close();check(bool(out),"Ошибка записи копии");
-   {Input recovered;recovered.open(tmp);check(recovered.duration>0,"Не удалось проверить восстановленное видео");}
+   out.close();check(bool(out),ncLang::pick("Ошибка записи копии","Could not write copy"));
+   {Input recovered;recovered.open(tmp);check(recovered.duration>0,ncLang::pick("Не удалось проверить восстановленное видео","Could not verify recovered video"));}
    verifyMp4(tmp,inspectMp4(plan.source).audio);
-   check(MoveFileExW(tmp.c_str(),name.c_str(),MOVEFILE_WRITE_THROUGH),"Ошибка сохранения восстановленной копии");
+   check(MoveFileExW(tmp.c_str(),name.c_str(),MOVEFILE_WRITE_THROUGH),ncLang::pick("Ошибка сохранения восстановленной копии","Could not save recovered copy"));
    return name;
   }
   double factor=1;
@@ -508,14 +509,14 @@ inline fs::path save(Plan plan,Feedback&feedback){
    render(plan,tmp,factor,feedback);
    auto size=fs::file_size(tmp);
    if(!plan.limit||size<=uint64_t(plan.limit)*1000000)break;
-   check(pass<2,"Не получилось уложиться в лимит. Выберите более короткий отрезок");
+   check(pass<2,ncLang::pick("Не получилось уложиться в лимит. Выберите более короткий отрезок","File too large. Select a shorter range."));
    factor*=.91*plan.limit*1000000./size;
   }
-  check(!feedback.cancel,"Экспорт отменён");
+  check(!feedback.cancel,ncLang::pick("Экспорт отменён","Export canceled"));
   auto source=inspectMp4(plan.source);
   auto info=verifyMp4(tmp,plan.audio?1:source.audio);
-  check(std::abs(info.seconds-(plan.to-plan.from))<.23,"Ошибка проверки длины копии");
-  check(MoveFileExW(tmp.c_str(),name.c_str(),MOVEFILE_WRITE_THROUGH),"Не удалось завершить экспорт");
+  check(std::abs(info.seconds-(plan.to-plan.from))<.23,ncLang::pick("Ошибка проверки длины копии","Could not verify copy length"));
+  check(MoveFileExW(tmp.c_str(),name.c_str(),MOVEFILE_WRITE_THROUGH),ncLang::pick("Не удалось завершить экспорт","Could not finish export"));
   if(!plan.audio&&fs::is_regular_file(trackFile(plan.source))){
    std::error_code ec;fs::copy_file(trackFile(plan.source),trackFile(name),ec);
   }

@@ -1,3 +1,4 @@
+#include "language.hpp"
 #pragma once
 #include "media.hpp"
 #include <cmath>
@@ -38,12 +39,12 @@ struct Api {
  Api(){
   auto lib=GetModuleHandleW(L"avformat-61.dll");
   #define RESOLVE(r,n,...) n=reinterpret_cast<decltype(n)>(GetProcAddress(lib,#n));check(n!=nullptr,#n);
-  check(lib,"Нет библиотеки avformat-61");FORMAT(RESOLVE)
-  lib=GetModuleHandleW(L"avcodec-61.dll");check(lib,"Нет библиотеки avcodec-61");CODEC(RESOLVE)
+  check(lib,ncLang::pick("Нет библиотеки avformat-61","Missing avformat-61"));FORMAT(RESOLVE)
+  lib=GetModuleHandleW(L"avcodec-61.dll");check(lib,ncLang::pick("Нет библиотеки avcodec-61","Missing avcodec-61"));CODEC(RESOLVE)
   #undef RESOLVE
   #undef FORMAT
   #undef CODEC
-  check((avformat_version()>>16)==61&&(avcodec_version()>>16)==61,"Нужен FFmpeg 7");
+  check((avformat_version()>>16)==61&&(avcodec_version()>>16)==61,ncLang::pick("Нужен FFmpeg 7","FFmpeg 7 required"));
  }
 };
 using AudioEnds=std::vector<std::vector<uint8_t>>;
@@ -55,25 +56,25 @@ struct Movie {
  int frames=0;
  std::ifstream bytes;
  void open(const fs::path&path){
-  check(api.avformat_open_input(&in,path8(path).c_str(),nullptr,nullptr)>=0,"Не удалось открыть повтор");
-  check(in->count>=2&&in->count<=7,"Неожиданный формат MP4");
+  check(api.avformat_open_input(&in,path8(path).c_str(),nullptr,nullptr)>=0,ncLang::pick("Не удалось открыть повтор","Could not open replay"));
+  check(in->count>=2&&in->count<=7,ncLang::pick("Неожиданный формат MP4","Unexpected MP4 format"));
   bytes.open(path,std::ios::binary);
-  check(bool(bytes),"Не удалось прочитать данные повтора");
+  check(bool(bytes),ncLang::pick("Не удалось прочитать данные повтора","Could not read replay data"));
   video=in->streams[0];
   frames=api.avformat_index_get_entries_count(video);
-  check(frames>0&&frames<=150000&&video->tb.n>0&&video->tb.d>0&&video->duration>0,"Нет индекса кадров");
+  check(frames>0&&frames<=150000&&video->tb.n>0&&video->tb.d>0&&video->duration>0,ncLang::pick("Нет индекса кадров","Missing frame index"));
  }
  const Entry& at(int i){
-  auto *e=api.avformat_index_get_entry(video,i);check(e,"Нет кадра в индексе");return *e;
+  auto *e=api.avformat_index_get_entry(video,i);check(e,ncLang::pick("Нет кадра в индексе","Frame missing from index"));return *e;
  }
  std::vector<char> packetEnd(int i){
   auto&entry=at(i);
   unsigned size=entry.flagsAndSize>>2;
   size_t len=std::min<unsigned>(size,256);
   std::vector<char> part(len);
-  check(size&&entry.pos>=0,"Нет данных кадра");
+  check(size&&entry.pos>=0,ncLang::pick("Нет данных кадра","Missing frame data"));
   bytes.seekg(entry.pos+size-len);
-  check(bool(bytes.read(part.data(),len)),"Не удалось проверить границу кадров");
+  check(bool(bytes.read(part.data(),len)),ncLang::pick("Не удалось проверить границу кадров","Could not check frame boundary"));
   return part;
  }
  AudioEnds audioEnds(){
@@ -88,7 +89,7 @@ struct Movie {
    if(!size||size>16384)continue;
    ends[i].resize(size);
    bytes.seekg(e->pos);
-   check(bool(bytes.read((char*)ends[i].data(),size)),"Не удалось проверить стык звука");
+   check(bool(bytes.read((char*)ends[i].data(),size)),ncLang::pick("Не удалось проверить стык звука","Could not verify audio alignment"));
   }
   return ends;
  }
@@ -100,23 +101,23 @@ struct Movie {
  // Keep the preceding keyframe for decoding only. Negative timestamps make the
  // MP4 muxer write an edit list so the visible clip starts at the boundary.
  void tail(const fs::path& target,int first,const AudioEnds& previous){
-  check(api.avformat_find_stream_info(in,nullptr)>=0,"Не удалось проверить дорожки");
+  check(api.avformat_find_stream_info(in,nullptr)>=0,ncLang::pick("Не удалось проверить дорожки","Could not verify tracks"));
   auto filename=path8(target);
-  check(api.avformat_alloc_output_context2(&out,nullptr,"mp4",filename.c_str())>=0&&out,"Не удалось создать MP4");
+  check(api.avformat_alloc_output_context2(&out,nullptr,"mp4",filename.c_str())>=0&&out,ncLang::pick("Не удалось создать MP4","Could not create MP4"));
   for(unsigned i=0;i<in->count;++i){
    auto a=in->streams[i],b=api.avformat_new_stream(out,nullptr);
-   check(b&&api.avcodec_parameters_copy(b->codec,a->codec)>=0,"Ошибка копирования дорожек");
+   check(b&&api.avcodec_parameters_copy(b->codec,a->codec)>=0,ncLang::pick("Ошибка копирования дорожек","Could not copy tracks"));
    b->tb=a->tb;b->disposition=a->disposition;
   }
   int64_t cut=at(first).time;
-  check(api.av_seek_frame(in,0,cut,1)>=0,"Не найдена граница повтора");
-  check(api.avio_open(&out->io,filename.c_str(),2)>=0&&api.avformat_write_header(out,nullptr)>=0,"Не удалось записать MP4");
-  p=api.av_packet_alloc();check(p,"Нет памяти для MP4");
+  check(api.av_seek_frame(in,0,cut,1)>=0,ncLang::pick("Не найдена граница повтора","Replay boundary not found"));
+  check(api.avio_open(&out->io,filename.c_str(),2)>=0&&api.avformat_write_header(out,nullptr)>=0,ncLang::pick("Не удалось записать MP4","Could not write MP4"));
+  p=api.av_packet_alloc();check(p,ncLang::pick("Нет памяти для MP4","Low memory for MP4"));
   int status=0,videoCount=0;
   bool seen[7]={};
   int64_t shift[7]={};
   while((status=api.av_read_frame(in,p))>=0){
-   check(unsigned(p->index)<in->count,"Неверная дорожка");
+   check(unsigned(p->index)<in->count,ncLang::pick("Неверная дорожка","Invalid track"));
    auto from=in->streams[p->index]->tb,to=out->streams[p->index]->tb;
    auto offset=std::llround(double(cut)*video->tb.n*from.d/(double(video->tb.d)*from.n));
    p->pts-=offset;p->dts-=offset;p->pos=-1;
@@ -137,10 +138,10 @@ struct Movie {
     p->pts-=shift[i];p->dts-=shift[i];
    }
    api.av_packet_rescale_ts(p,from,to);
-   check(api.av_interleaved_write_frame(out,p)>=0,"Ошибка записи повтора");
+   check(api.av_interleaved_write_frame(out,p)>=0,ncLang::pick("Ошибка записи повтора","Replay write error"));
   }
-  check(status==-541478725&&videoCount>=frames-first,"Не удалось прочитать все кадры повтора");
-  check(api.av_write_trailer(out)>=0&&api.avio_closep(&out->io)>=0,"Ошибка завершения MP4");
+  check(status==-541478725&&videoCount>=frames-first,ncLang::pick("Не удалось прочитать все кадры повтора","Could not read all replay frames"));
+  check(api.av_write_trailer(out)>=0&&api.avio_closep(&out->io)>=0,ncLang::pick("Ошибка завершения MP4","Could not finalize MP4"));
  }
 };
 
@@ -180,7 +181,7 @@ struct Boundary {
    for(int j=1;j<=k;++j)if((m.at(end-j).flagsAndSize>>2)!=samples[n-j]){same=false;break;}
    if(same&&endBytes==m.packetEnd(end-1)){result=end;error=abs(wanted-end);}
   }
-  check(result||wanted<=4,"Не найдена граница предыдущего клипа.");
+  check(result||wanted<=4,ncLang::pick("Не найдена граница предыдущего клипа.","Previous clip boundary not found."));
   return result;
  }
  void read(Movie&m,int64_t count){
@@ -207,14 +208,14 @@ inline Media finish(const fs::path&fresh,Media original,Boundary&last,int64_t fr
    if(!first){last=std::move(next);return original;}
    seconds=double(m.video->duration-m.at(first).time)*m.video->tb.n/m.video->tb.d;
    HANDLE file=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
-   check(file!=INVALID_HANDLE_VALUE,"Не удалось создать временный файл повтора");
+   check(file!=INVALID_HANDLE_VALUE,ncLang::pick("Не удалось создать временный файл повтора","Could not create temporary replay file"));
    CloseHandle(file);own=true;
    m.tail(tmp,first,last.audio);
   }
   auto info=verifyMp4(tmp,original.audio);
   info.seconds=videoDuration(tmp,info.seconds);
-  check(info.seconds>0&&std::abs(info.seconds-seconds)<.15,"Ошибка проверки длины повтора");
-  check(MoveFileExW(tmp.c_str(),fresh.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH),"Не удалось завершить сохранение повтора");
+  check(info.seconds>0&&std::abs(info.seconds-seconds)<.15,ncLang::pick("Ошибка проверки длины повтора","Could not verify replay length"));
+  check(MoveFileExW(tmp.c_str(),fresh.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH),ncLang::pick("Не удалось завершить сохранение повтора","Could not finish saving replay"));
   last=std::move(next);return info;
  }catch(...){if(own)DeleteFileW(tmp.c_str());throw;}
 }

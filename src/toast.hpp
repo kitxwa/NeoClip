@@ -1,9 +1,10 @@
+#include "language.hpp"
 #pragma once
 #include "motion.hpp"
 #include "signal.hpp"
 #include <shellscalingapi.h>
 inline wstring tracksLabel(int n){
- return n==1?L"1 аудиодорожка":num(n)+(n>4?L" аудиодорожек":L" аудиодорожки");
+ return n==1?ncLang::pick(L"1 аудиодорожка",L"1 audio track"):num(n)+(n>4?ncLang::pick(L" аудиодорожек",L" audio tracks"):ncLang::pick(L" аудиодорожки",L" audio tracks"));
 }
 inline wstring saveDetails(double seconds,int fps,int){
  return (seconds>0?clipTime(seconds):L"MP4")+L"   ·   "+num(fps)+L" FPS";

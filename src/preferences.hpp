@@ -44,7 +44,28 @@ struct Preferences:Config{
  int val(const wchar_t*k,int def,int lo,int hi){
   auto i=(int)GetPrivateProfileIntW(L"NeoClip",k,def,file.c_str());return i>=lo&&i<=hi?i:def;
  }
+ // The installer can set the language without rewriting any recorder preferences.
+ void loadLanguage()const{
+  std::ifstream in(file.parent_path()/L"NeoClip.lang",std::ios::binary);
+  char code[3]{};
+  in.read(code,3);
+  ncLang::english=in.gcount()==2&&code[0]=='e'&&code[1]=='n';
+ }
+ bool setLanguage(bool en)const{
+  auto path=file.parent_path()/L"NeoClip.lang";
+  auto tmp=path;tmp+=L".tmp-"+std::to_wstring(GetCurrentProcessId());
+  HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
+  if(f==INVALID_HANDLE_VALUE)return false;
+  DWORD count=0;
+  bool ok=WriteFile(f,en?"en":"ru",2,&count,nullptr)&&count==2&&FlushFileBuffers(f);
+  CloseHandle(f);
+  if(!ok||!MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){
+   DeleteFileW(tmp.c_str());return false;
+  }
+  ncLang::english=en;return true;
+ }
  void loadPrefs(){
+  loadLanguage();
   zoomUI=val(L"ui_scale",100,80,150);
   hideCapture=val(L"hide_capture",0,0,1);
   preview=val(L"preview_on_home",0,0,1);theme=val(L"theme",6,0,6);

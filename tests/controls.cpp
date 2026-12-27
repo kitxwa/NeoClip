@@ -66,6 +66,14 @@ int main(){
   check(a.c.preview,"preview did not open");esc();check(!a.c.preview,"preview did not close");
   press(SourceBtn);check(!a.quick&&a.sheet==SourceBtn,"panel escaped client area");esc();
   press(PrefsTab);
+  auto ruKey=a.panelKey();
+  press(LanguageEN);
+  check(ncLang::english&&a.panelKey()!=ruKey&&wstring(a.profiles[0].name)==L"Original","English panel and profiles");
+  ncLang::english=false;a.c.loadLanguage();
+  check(ncLang::english&&wstring(caption(Signal::Replay))==L"Replay saved","English restart");
+  check(clipTime(7.5)==L"7.50 s","English decimal");
+  press(LanguageRU);a.c.loadLanguage();
+  check(!ncLang::english&&wstring(a.profiles[0].name)==L"Оригинал","Russian restart");
   press(FpsBtn);press(Opt+3);check(a.c.fps==120&&a.c.bitrate==60,"120 FPS profile");
   press(FpsBtn);press(Opt+1);check(a.c.fps==60&&a.c.bitrate==40,"60 FPS profile");
   press(Quality);press(Opt);check(a.c.bitrate==20,"economy");
@@ -186,18 +194,22 @@ int main(){
   press(RecBtn);
   wait([&]{return a.s.record&&a.s.elapsed>1&&a.s.uptime>5;});
   check(a.toast.kind==Signal::Recording,"recording toast");
+  a.click(LanguageEN);
+  check(ncLang::english&&a.s.buffer&&a.s.record,"live language change");
   a.tray=true;
   SendMessageW(h,WM_CLOSE,0,0);
   check(!a.leaving&&!IsWindowVisible(h),"tray close");
   SendMessageW(h,WM_HOTKEY,11,0);
   wait([&]{return a.s.buffer&&a.s.record&&a.s.audioCount==2&&IsWindowVisible(a.toast.win)&&a.toast.kind==Signal::Replay;});
   check(a.s.last.filename().wstring().starts_with(L"Replay_"),"missing replay");
+  check(a.message.find(L"Replay saved")!=wstring::npos,"English replay notification");
   auto checkNotice=[&]{
    auto duration=interval::videoDuration(a.s.last,0);check(duration>0,"zero video duration");
    check(a.toast.detail.find(L"дорож")==wstring::npos&&a.message.find(L"дорож")==wstring::npos,"track count");
    check(a.toast.detail==saveDetails(duration,60,2)&&a.message.find(clipTime(duration))!=wstring::npos,"inconsistent duration");
   };
   checkNotice();
+  a.click(LanguageRU);
   auto firstPath=a.s.last;auto firstBytes=fs::file_size(firstPath);
   std::cout<<"Replay saved with recording in progress: "<<path8(a.s.last)<<std::endl;
   SendMessageW(h,WM_HOTKEY,12,0);

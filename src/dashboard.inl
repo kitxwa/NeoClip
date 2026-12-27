@@ -4,23 +4,23 @@
  }
  wstring audioSummary(){
   if(c.system&&c.applications){
-   if(c.apps.empty())return L"Выберите приложения в настройках звука";
-   return tracksLabel(c.tracks())+(c.mixed()?L"  ·  С общим звуком":L"  ·  По приложениям");
+   if(c.apps.empty())return ncLang::pick(L"Выберите приложения в настройках звука",L"Select apps in audio settings");
+   return tracksLabel(c.tracks())+(c.mixed()?ncLang::pick(L"  ·  С общим звуком",L"  ·  Mixed audio"):ncLang::pick(L"  ·  По приложениям",L"  ·  By app"));
   }
-  if(!c.system&&!c.mic)return L"Запись без звука";
-  if(!c.mic)return L"Только системный звук  ·  1 дорожка";
-  if(!c.system)return L"Только микрофон  ·  1 дорожка";
-  return c.mix?L"Общая + 2 раздельные дорожки":L"2 отдельные дорожки";
+  if(!c.system&&!c.mic)return ncLang::pick(L"Запись без звука",L"No audio");
+  if(!c.mic)return ncLang::pick(L"Только системный звук  ·  1 дорожка",L"System audio only  ·  1 track");
+  if(!c.system)return ncLang::pick(L"Только микрофон  ·  1 дорожка",L"Microphone only  ·  1 track");
+  return c.mix?ncLang::pick(L"Общая + 2 раздельные дорожки",L"Mix + 2 separate tracks"):ncLang::pick(L"2 отдельные дорожки",L"2 separate tracks");
  }
- wstring spanLabel(int seconds){return seconds%60?num(seconds)+L" с":num(seconds/60)+L" мин";}
+ wstring spanLabel(int seconds){return seconds%60?num(seconds)+ncLang::pick(L" с",L" s"):num(seconds/60)+ncLang::pick(L" мин",L" min");}
  void replayIcon(Canvas&p,float x,float y,DWORD color){
   p.arc(x,y+1,8,183,300,color,1.9f);
   p.line(x-8,y,x-8,y-7,color,1.9f);p.line(x-8,y,x-1,y,color,1.9f);
  }
- wstring resLabel()const{return c.height==2160?L"4K":c.height?num(c.height)+L"p":L"Как на экране";}
+ wstring resLabel()const{return c.height==2160?L"4K":c.height?num(c.height)+L"p":ncLang::pick(L"Как на экране",L"Native");}
  wstring durationName(int seconds)const{
-  if(seconds%60)return num(seconds)+L" секунд";
-  int m=seconds/60;return num(m)+(m==1?L" минута":m>=2&&m<5?L" минуты":L" минут");
+  if(seconds%60)return num(seconds)+ncLang::pick(L" секунд",L" seconds");
+  int m=seconds/60;return num(m)+(m==1?ncLang::pick(L" минута",L" minute"):m>=2&&m<5?ncLang::pick(L" минуты",L" minutes"):ncLang::pick(L" минут",L" minutes"));
  }
  void drop(Canvas&p,int id,wstring value,int x,int y,int w,int h,bool enabled,wchar_t icon=0){
   if(enabled)hit(id,x,y,w,h);
@@ -46,7 +46,7 @@
   if(!s.busy&&(!live()||(voice?c.mic:c.system)))hit(slide,x-7,y-23,sliderWidth+14,46);
   auto ink=tint(on?white:muted,accent,focus(id));
   p.icon(voice?(on?0xe720:0xec54):(on?0xe767:0xe74f),x-134,y,on?accent:muted,21);
-  p.txt(voice?L"Микрофон":c.applications?L"Приложения":c.byWindow&&c.processAudio?L"Звук окна":L"Звук ПК",x-111,y-21,107,42,c.applications&&!voice?14:16,ink);
+  p.txt(voice?ncLang::pick(L"Микрофон",L"Microphone"):c.applications?ncLang::pick(L"Приложения",L"Apps"):c.byWindow&&c.processAudio?ncLang::pick(L"Звук окна",L"Window audio"):ncLang::pick(L"Звук ПК",L"PC audio"),x-111,y-21,107,42,c.applications&&!voice?14:16,ink);
   float f=focus(slide);
   float end=x+sliderWidth*value/200.f;
   p.txt(num(value)+L" %",x+sliderWidth+13,y-22,67,44,16,tint(muted,white,f),2,true);
@@ -69,16 +69,16 @@
    p.rect(x,y,w,h,10,0,opacity(white,.22f));
    auto stamp=clipClock(file.pic.duration);float span=stamp.size()>5?84:58;
    p.rect(x+w-span-8,y+h-35,span,27,6,0xc0060607);p.txt(stamp,x+w-span-8,y+h-36,span,27,15,white,1,true);
-  }else p.txt(file.pic.interrupted?L"Восстановить":file.pic.error.empty()?L"…":L"Недоступно",x,y,w,h,16,muted,1);
+  }else p.txt(file.pic.interrupted?ncLang::pick(L"Восстановить",L"Recover"):file.pic.error.empty()?L"…":ncLang::pick(L"Недоступно",L"Unavailable"),x,y,w,h,16,muted,1);
  }
  void previewTile(Canvas&p){
   constexpr int x=previewLeft,y=previewTop,w=previewWidth,ht=previewHeight;
   p.rect(x,y,w,ht,12,black,opacity(accent,.4f));
   if(c.byWindow){
    auto rect=RECT{LONG(ox+x*scale),LONG(oy+y*scale),LONG(ox+(x+w)*scale),LONG(oy+(y+ht)*scale)};
-   if(!h||sheet||!finder.attach(h,c.window,rect))p.txt(c.window.empty()?L"Выберите окно":L"Предпросмотр недоступен",x,y,w,ht,16,muted,1);
+   if(!h||sheet||!finder.attach(h,c.window,rect))p.txt(c.window.empty()?ncLang::pick(L"Выберите окно",L"Select a window"):ncLang::pick(L"Предпросмотр недоступен",L"Preview unavailable"),x,y,w,ht,16,muted,1);
   }else if(monitorFrame.pixels&&frameSource==c.monitor.id)picture(p,monitorFrame,x,y,w,ht,false,.5,10);
-  else p.txt(c.monitor.width?L"Предпросмотр экрана":L"Выберите монитор",x,y,w,ht,16,muted,1);
+  else p.txt(c.monitor.width?ncLang::pick(L"Предпросмотр экрана",L"Screen preview"):ncLang::pick(L"Выберите монитор",L"Select a monitor"),x,y,w,ht,16,muted,1);
  }
  void sourcePanel(Canvas&p){
   if(c.preview){
@@ -89,7 +89,7 @@
   bool enabled=!locked();
   float pick=enabled?focus(SourceBtn):0;
   if(enabled)hit(SourceBtn,51,101,399,48);
-  auto source=c.byWindow?(winLabel.empty()?L"Выбрать окно":winLabel):L"Монитор";
+  auto source=c.byWindow?(winLabel.empty()?ncLang::pick(L"Выбрать окно",L"Choose window"):winLabel):ncLang::pick(L"Монитор",L"Monitor");
   p.rect(51,101,399,48,11,opacity(accent,.08f*pick));
   p.icon(c.byWindow?0xe737:0xe7f4,76,125,accent,22);
   p.txt(source,102,100,c.byWindow?294:124,48,c.byWindow?20:23,tint(white,accent,.3f*pick),0,true);
@@ -98,7 +98,7 @@
   float a=focus(PreviewSetting),b=state(PreviewSetting,c.preview),y=104+pressed(PreviewSetting)*1.5f;
   p.rect(526,y,192,42,11,tint(panel,accent,.055f+.12f*b+.08f*a),tint(border,accent,.24f+.39f*a+.25f*b));
   p.icon(c.preview?0xed1a:0xe7b3,552,y+21,tint(white,accent,b),18);
-  p.txt(c.preview?L"Скрыть превью":L"Предпросмотр",575,y,140,42,16,white,0,true);
+  p.txt(c.preview?ncLang::pick(L"Скрыть превью",L"Hide preview"):ncLang::pick(L"Предпросмотр",L"Preview"),575,y,140,42,16,white,0,true);
   p.rect(32,572,1136,89,16,tint(panel,rail,.42f),tint(border,bg,.24f));
   p.line(600,592,600,641,border);
   audioLine(p,false,616);audioLine(p,true,616);
@@ -129,9 +129,9 @@
    p.polygon(803,y+41,1,white,{{0,0},{0,8},{6,4}});
    toggle(p,BufBtn,L"",1090,y+24,52,s.buffer,ready&&!s.saving);
   }
-  p.txt(rec?L"Запись экрана":L"Мгновенный повтор",846,y+16,241,32,21,white,0,true);
-  wstring stateText=!s.ready?L"Запуск…":s.waiting?L"Ожидание источника":rec?
-    (active?timeHMS(int(s.elapsed)):L"Готово к записи"):(active?L"Работает в фоне":L"Выключен");
+  p.txt(rec?ncLang::pick(L"Запись экрана",L"Screen recording"):ncLang::pick(L"Мгновенный повтор",L"Instant replay"),846,y+16,241,32,21,white,0,true);
+  wstring stateText=!s.ready?ncLang::pick(L"Запуск…",L"Starting…"):s.waiting?ncLang::pick(L"Ожидание источника",L"Waiting for source"):rec?
+    (active?timeHMS(int(s.elapsed)):ncLang::pick(L"Готово к записи",L"Ready to record")):(active?ncLang::pick(L"Работает в фоне",L"Running in the background"):ncLang::pick(L"Выключен",L"Off"));
   DWORD status=s.waiting?0xfff5ba66:active?(rec?rose:green):muted;
   if(level>0)p.glow(851,y+61,13,13,status,.41f*level);
   p.circle(851,y+61,3.8f,status);p.txt(stateText,865,y+47,264,28,15,active?white:muted,0,active);
@@ -139,13 +139,13 @@
   if(enabled){hit(id,782,y+87,238,46);lightButton(p,782,top,238,44,12,f,rec);}
   else p.rect(782,top,238,44,12,soft,border);
   DWORD ink=enabled?(rec||violet()?white:black):muted;
-  auto label=rec?(active?L"Остановить запись":L"Начать запись"):
-    s.saving?L"Сохранение…":s.waiting?L"Жду источник":active?L"Сохранить повтор":L"Включить повтор";
+  auto label=rec?(active?ncLang::pick(L"Остановить запись",L"Stop recording"):ncLang::pick(L"Начать запись",L"Start recording")):
+    s.saving?ncLang::pick(L"Сохранение…",L"Saving…"):s.waiting?ncLang::pick(L"Жду источник",L"Waiting for source"):active?ncLang::pick(L"Сохранить повтор",L"Save replay"):ncLang::pick(L"Включить повтор",L"Turn on replay");
   p.txt(label,785,top,232,44,17,ink,1,true);
   auto binding=key(rec?2:active?1:0);
   int span=std::clamp(int(binding.size())*8+23,80,113);
   p.rect(1142-span,y+94,span,32,8,tint(bg,panel,.37f),border);
-  p.txt(binding.empty()?L"Не задано":binding,1143-span,y+94,span-2,32,binding.size()>12?11:14,muted,1,true);
+  p.txt(binding.empty()?ncLang::pick(L"Не задано",L"Not set"):binding,1143-span,y+94,span-2,32,binding.size()>12?11:14,muted,1,true);
   int option=rec?VideoPage:DurBtn;
   bool allow=rec||!locked();
   float highlight=allow?focus(option):0;
@@ -153,7 +153,7 @@
   if(allow)hit(option,776,y+160,376,54);
   p.rect(776,y+160,376,54,10,opacity(accent,.08f*highlight));
   p.icon(rec?0xe9e9:0xe823,795,y+187,accent,17);
-  p.txt(rec?resLabel()+L"   ·   "+num(c.fps)+L" FPS   ·   "+codec():L"Длина клипа   ·   "+durationName(c.seconds),
+  p.txt(rec?resLabel()+L"   ·   "+num(c.fps)+L" FPS   ·   "+codec():ncLang::pick(L"Длина клипа   ·   ",L"Clip length   ·   ")+durationName(c.seconds),
         819,y+165,292,43,16,tint(muted,white,highlight),0,true);
   if(allow)p.icon(0xe76c,1129+3*highlight,y+187,muted,15);
  }
