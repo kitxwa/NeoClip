@@ -1,0 +1,86 @@
+#pragma once
+#include <array>
+#include <cstdint>
+#include <cmath>
+
+namespace counter {
+// A small numeric classifier for one specific CS2 layout at 1920x1080.
+// Each row holds ten 3-bit contrast coefficients. Subpixel phase differs
+// between digit positions on a stretched display. No screen capture here.
+using Filter=std::array<uint32_t,10>;
+constexpr Filter digits[]={
+ {0x13bb6d61,0x15ac976a,0x0d8c92ea,0x0dac924a,0x0bbab492,0x094eed1a,0x0900176a,0x09249532,0x0a491532,0x0ddb6db2}, // 2
+ {0x13bb6daa,0x0cac0532,0x0cac00aa,0x0cac9049,0x0bbad8c9,0x0cb64889,0x0da89249,0x0dac92a2,0x0db12532,0x0abb7faa}, // 3
+ {0x099a9249,0x099b4449,0x0996e649,0x09965b09,0x09959961,0x09959533,0x26db6db5,0x1cdac923,0x09959249,0x09959249}, // 4
+ {0x13bb6dab,0x0cb082f3,0x0cac8073,0x0cac926b,0x0cad1273,0x0cac9273,0x0cac926b,0x0cac9273,0x0cb114f3,0x0abf6faa}, // 0
+ {0x0973ffa2,0x0973edf3,0x0973c249,0x0973c249,0x0973c249,0x0973c249,0x1173c249,0x1173c249,0x0973c249,0x0973c249}, // 1
+ {0x13bb6fab,0x0cb09534,0x0cb092ab,0x0cb11249,0x0abac492,0x082a5d5a,0x09000573,0x092482f3,0x112914f3,0x0cdb6ff3}, // 2
+ {0x0a9b7dab,0x02b482f3,0x03b08022,0x03b11249,0x019ed911,0x02ba46d2,0x038c9492,0x039094a3,0x03b5a4f4,0x099b7feb}, // 3
+ {0x119eb492,0x087f5692,0x087a6a91,0x0879c951,0x087917a2,0x087992b4,0x1ddf6db6,0x129e36db,0x0059904a,0x0879a452}, // 4
+ {0x13bb6dac,0x080002eb,0x110402eb,0x124912eb,0x13bb6dab,0x0cac856b,0x0c888052,0x04ad2252,0x0cb1b72c,0x0a9b6da3}, // 5
+ {0x0abb6da2,0x0bb0852b,0x026802eb,0x002482eb,0x0a96db2b,0x03b64bb3,0x038802eb,0x048882eb,0x03ad152b,0x02bb6d9a}, // 6
+ {0x14fffffc,0x14d92292,0x099d2292,0x097ab492,0x11774491,0x114b5492,0x112b6892,0x11266a89,0x1244dcd2,0x1244cd52}, // 7
+ {0x0a9b6daa,0x03b084f3,0x038c026a,0x038c02aa,0x02badbaa,0x03b6496a,0x038c006a,0x0c88006a,0x03b092f2,0x029b6da2}, // 8
+ {0x0a9b6daa,0x0bb082eb,0x0b90806b,0x03b0806b,0x0bdac933,0x03b6db62,0x03b00009,0x0bb08062,0x0bb514eb,0x0a9b6daa}, // 9
+ {0x1cdf6f99,0x1d889761,0x1e640121,0x1e688321,0x1e688321,0x1e688321,0x1e688321,0x1e688321,0x1e8d1761,0x14dbff99}, // 0
+ {0x127ffd5a,0x0a7fddea,0x117a9251,0x117b2491,0x117b2491,0x117b2491,0x097b2491,0x097b2491,0x117b2491,0x117b2491}, // 1
+ {0x1cdb6d5a,0x1da89961,0x1d889521,0x1d889249,0x14da3489,0x0952eb11,0x092099a1,0x09249561,0x12491761,0x1ddb6fe1}, // 2
+ {0x13db6d59,0x15ac9761,0x1da892d9,0x1da89249,0x14dad889,0x15d64689,0x1d889249,0x1d8892d9,0x1dac9561,0x14db6d99}, // 3
+ {0x0ada1453,0x09deb451,0x01d6e489,0x09d1dad1,0x09d11b59,0x09b10562,0x2eff6db5,0x1cd636d2,0x01d11248,0x09d11449}, // 4
+ {0x1cdb6da2,0x09249761,0x09249761,0x09489761,0x1ddb6da1,0x1d8899a1,0x1d640291,0x1d689249,0x1dad2961,0x14db6d51}, // 5
+ {0x14db6d51,0x1d881761,0x0b440521,0x01248518,0x13b6d958,0x1db24da0,0x1e440518,0x16640558,0x168c9758,0x14db6d51}, // 6
+ {0x27ffffeb,0x1dd0a492,0x0ad09291,0x09d5a491,0x099ab491,0x0936a491,0x09335691,0x112ef691,0x122678d1,0x1225eb12}, // 7
+ {0x13bb6d59,0x15880561,0x15640121,0x15688321,0x14d6db59,0x15b24ba1,0x15640121,0x15680120,0x158c9360,0x14db6d58}, // 8
+ {0x13db6d59,0x15a81561,0x15880120,0x15888121,0x15d63961,0x15b6db11,0x15880008,0x158802d8,0x15ac9560,0x0bdb6d59}, // 9
+ {0x1edb6daa,0x09249772,0x0924976a,0x1124976a,0x15db6faa,0x13924baa,0x0924976a,0x0924976a,0x0a48976a,0x12449772}, // F
+ {0x14db6db4,0x1da4932c,0x1da4932b,0x1da8932c,0x1dd24974,0x02bb6db4,0x0800012b,0x0924832c,0x0924932c,0x0924932c}, // P
+ {0x15db6d62,0x25600769,0x1d400529,0x01241769,0x0a76db10,0x15d63208,0x25401291,0x25649529,0x268db969,0x0ddb6d59}, // S
+ {0x15db6ba2,0x15ac0521,0x15a80521,0x15a80561,0x15ac0561,0x15d64958,0x15d6ed50,0x15a80000,0x14b1b688,0x0096db10}, // descender before short values
+};
+struct Patch{
+ int values[100],sum=0;float length=0;
+ Patch(const uint8_t*bgra,unsigned stride,unsigned x,unsigned y=12){
+  int sq=0;
+  for(unsigned i=0;i<100;i++){
+   auto p=bgra+stride*(y+i/10)+4*(x+i%10);
+   int v=(14*p[1]-3*(p[0]+p[2])+1530)/20;values[i]=v;sum+=v;sq+=v*v;
+  }
+  length=std::sqrt(float(100*sq-sum*sum));
+ }
+ float similarity(unsigned id)const{
+  if(length<670)return 0;
+  int product=0,total=0,squares=0;
+  for(unsigned i=0;i<100;i++){
+   int c=(digits[id][i/10]>>(3*(i%10)))&7;
+   total+=c;squares+=c*c;product+=c*values[i];
+  }
+  return (100*product-total*sum)/(length*std::sqrt(float(100*squares-total*total)));
+ }
+ int read(int place)const{
+  float first=0,second=0;int best=-1;
+  for(int n=0;n<10;n++){
+   int index=place==2?13+n:place==0&&n>=2&&n<=4?n-2:3+n;
+   float s=similarity(index);
+   if(s>first){second=first;first=s;best=n;}else if(s>second)second=s;
+  }
+  return first>=.73f&&first-second>=.032f?best:-1;
+ }
+};
+inline int recognize(const uint8_t*src,unsigned stride){
+ if(!src||stride<96*4)return 0;
+ // Fail closed on different layouts, other content and ambiguous digits.
+ if(Patch(src,stride,55).similarity(23)<.70f||Patch(src,stride,65).similarity(24)<.70f||
+    Patch(src,stride,75).similarity(25)<.70f)return 0;
+ int a=Patch(src,stride,23).read(0),b=Patch(src,stride,34).read(1),c=Patch(src,stride,44).read(2);
+ if(c<0)return 0;
+ // For shorter values, also require the displaced end of the "Avg"
+ // label. Never turn an unreadable hundreds digit into a false low.
+ auto label=[&](unsigned x){
+  return Patch(src,stride,x,15).similarity(26)>.84f||Patch(src,stride,x+1,15).similarity(26)>.84f;
+ };
+ if(label(25))return c;
+ if(b<0)return 0;
+ if(label(14))return b?b*10+c:0;
+ return a>0?a*100+b*10+c:0;
+}
+}

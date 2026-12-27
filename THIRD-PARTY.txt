@@ -1,0 +1,32 @@
+NeoClip 1.0 | Windows x64 | Copyright (C) 2026 Kitxwa
+SPDX-License-Identifier: GPL-2.0-only for NeoClip. See COPYING.
+This program comes without warranty. You may redistribute and modify
+NeoClip under version 2 of the GNU General Public License.
+
+This offline installer includes the NeoClip sources and 66 runtime files
+from OBS Studio. Hashes are listed in tools/obs31.manifest. Before
+redistributing the binary package, supply all applicable notices and
+complete corresponding sources for covered third-party binaries.
+
+OBS Studio 31.0.1, libobs and OBS plugins
+Copyright OBS Project contributors. GNU GPL version 2.
+https://github.com/obsproject/obs-studio/tree/31.0.1
+https://github.com/obsproject/obs-studio/releases/tag/31.0.1
+https://github.com/obsproject/obs-deps
+
+Dependencies of the upstream Windows build include:
+FFmpeg (license varies by build configuration) https://ffmpeg.org/legal.html
+x264 (GPL) https://code.videolan.org/videolan/x264
+libcurl (curl license) https://curl.se/docs/copyright.html
+zlib (zlib license) https://zlib.net/zlib_license.html
+librist (BSD-2-Clause) https://code.videolan.org/rist/librist
+SRT (MPL-2.0) https://github.com/Haivision/srt
+w32-pthreads (OBS source tree) https://github.com/obsproject/obs-studio/tree/31.0.1/deps/w32-pthreads
+
+Service and product names identify their respective owners. NeoClip is
+independent and is not endorsed by OBS Project or sharing destinations.
+
+Toolchain runtime notices included with this build
+LLVM runtime, libc++ and compiler-rt: Apache-2.0 WITH LLVM-exception.
+MinGW-w64 runtime and winpthreads: see the applicable notices.
+See tools/notices in the repository, or source/tools/notices after installation.
