@@ -61,15 +61,16 @@ sealed class SetupView:Form {
   login=Option(Lang.T("Запускать вместе с Windows","Start with Windows"),264,3);
   back=ActionAt(Lang.T("Отмена","Cancel"),192,318,108,43,false,(s,e)=>Close());
   primary=ActionAt("",312,318,178,43,true,Proceed);
-  var credit=ActionAt("",24,320,94,38,false,(s,e)=>{
-   try{Process.Start(new ProcessStartInfo("https://kitxwa.com/"){UseShellExecute=true});}
+  const string studioUrl="https://kitxwa.com/";
+  var credit=ActionAt("",22,318,161,43,false,(s,e)=>{
+   try{Process.Start(new ProcessStartInfo(studioUrl){UseShellExecute=true});}
    catch(Win32Exception){MessageBox.Show(this,Lang.T("Откройте kitxwa.com в браузере.","Open kitxwa.com in your browser."),"NeoClip");}
   });
-  credit.AccessibleName="made by Kitxwa";
+  credit.AccessibleName="Kitxwa Studio";
   credit.Paint+=(s,e)=>DrawCredit(e.Graphics,credit.ClientSize);
   credit.TabIndex=4;credit.BackColor=Ink;credit.ForeColor=Soft;
-  credit.AccessibleRole=AccessibleRole.Link;credit.AccessibleDescription="kitxwa.com";
-  hint.SetToolTip(credit,"kitxwa.com");
+  credit.AccessibleRole=AccessibleRole.Link;credit.AccessibleDescription=studioUrl;
+  hint.SetToolTip(credit,"Kitxwa Studio · kitxwa.com");
   primary.TabIndex=0;select.TabIndex=1;back.TabIndex=5;ActiveControl=primary;
   AcceptButton=primary;CancelButton=back;RefreshPath();
   worker.DoWork+=(s,e)=>install(location,File.Exists(Path.Combine(location,"NeoClip.exe")));
@@ -109,25 +110,33 @@ sealed class SetupView:Form {
   if(Icon!=null)g.DrawIcon(header??Icon,new Rectangle(28,17,48,48));
   using(var b=new SolidBrush(Surface))g.FillRectangle(b,30,176,done?460:338,42);
  }
- // Share the exact two-colour vector outlines with the recorder.
- readonly GraphicsPath[] stamp={new GraphicsPath(),new GraphicsPath()};
+ // Same 4070 x 468 vector as the studio link in the recorder's settings.
+ readonly GraphicsPath stamp=new GraphicsPath(FillMode.Alternate);
  void DrawCredit(Graphics g,Size bounds){
-  if(stamp[0].PointCount==0){
-   using(var reader=new StreamReader(typeof(SetupView).Assembly.GetManifestResourceStream("Kitxwa"))){
+  if(stamp.PointCount==0){
+   using(var reader=new StreamReader(typeof(SetupView).Assembly.GetManifestResourceStream("StudioMark"))){
     string line;
     while((line=reader.ReadLine())!=null){
-     if(line.Trim().Length==0)continue;
+     if(string.IsNullOrWhiteSpace(line))continue;
      var row=line.Split(',');
-     var points=new Point[int.Parse(row[1])];
-     for(int i=0;i<points.Length;i++)points[i]=new Point(int.Parse(row[2+2*i]),int.Parse(row[3+2*i]));
-     stamp[int.Parse(row[0])].AddPolygon(points);
+     var points=new Point[int.Parse(row[0])];
+     for(int i=0;i<points.Length;i++)points[i]=new Point(int.Parse(row[1+2*i]),int.Parse(row[2+2*i]));
+     stamp.AddPolygon(points);
     }
    }
   }
-  var saved=g.Save();float scale=bounds.Width/5400f;
-  g.SmoothingMode=SmoothingMode.AntiAlias;g.TranslateTransform(240*scale,(bounds.Height-640*scale)/2);
-  g.ScaleTransform(scale,scale);using(var brush=new SolidBrush(Soft))g.FillPath(brush,stamp[0]);
-  g.FillPath(Brushes.White,stamp[1]);g.Restore(saved);
+  var saved=g.Save();
+  g.SmoothingMode=SmoothingMode.AntiAlias;
+  g.ScaleTransform(bounds.Width/161f,bounds.Height/43f);
+  using(var pen=new Pen(Soft,1.35f)){
+   g.DrawLine(pen,144,26,153,17);
+   g.DrawLines(pen,new[]{new Point(146,17),new Point(153,17),new Point(153,24)});
+  }
+  const float scale=128f/4070f;
+  g.TranslateTransform(8,(43-468*scale)/2);
+  g.ScaleTransform(scale,scale);
+  g.FillPath(Brushes.White,stamp);
+  g.Restore(saved);
  }
  Label LabelAt(string label,int x,int y,int w,int h,float size,bool bold,Color color){
   var l=new Label{Text=label,BackColor=Color.Transparent,ForeColor=color,Font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular),UseMnemonic=false};
@@ -244,6 +253,6 @@ sealed class SetupView:Form {
   primary.Text=Lang.T("Устанавливаем…","Installing…");details.Text=Lang.T("Распаковываем и проверяем файлы NeoClip.","Extracting and verifying NeoClip files.");worker.RunWorkerAsync();
  }
  protected override void Dispose(bool disposing){
-  if(disposing){foreach(var path in stamp)path.Dispose();if(header!=null)header.Dispose();worker.Dispose();hint.Dispose();}base.Dispose(disposing);
+  if(disposing){stamp.Dispose();if(header!=null)header.Dispose();worker.Dispose();hint.Dispose();}base.Dispose(disposing);
  }
 }

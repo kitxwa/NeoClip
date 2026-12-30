@@ -64,7 +64,8 @@ foreach($flavor in $origins){
  if(!(Select-String -LiteralPath (Join-Path $dest 'AUTHORS.md') -SimpleMatch 'kitxwa')){throw 'Missing credits'}
  foreach($binary in @($setup,$launcher,(Join-Path $dest 'Uninstall.exe'))){
   $info=(Get-Item -LiteralPath $binary).VersionInfo
-  if($info.FileDescription -ne 'NeoClip' -or $info.FileVersion -ne '1.0.0.0' -or $info.CompanyName -ne 'kitxwa'){throw "Incorrect branding in $binary"}
+  $company=if($binary -eq $setup){'Kitxwa Studio'}else{'kitxwa'}
+  if($info.FileDescription -ne 'NeoClip' -or $info.FileVersion -ne '1.0.0.0' -or $info.CompanyName -cne $company){throw "Incorrect branding in $binary"}
  }
  Invoke-SetupCheck $launcher '--check' ''
  $safe+='README.md'

@@ -7,7 +7,7 @@ using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("NeoClip")]
 [assembly: AssemblyProduct("NeoClip")]
-[assembly: AssemblyCompany("kitxwa")]
+[assembly: AssemblyCompany("Kitxwa Studio")]
 [assembly: AssemblyCopyright("© 2026 kitxwa")]
 [assembly: AssemblyVersion("1.0.0.0")]
 class Setup{

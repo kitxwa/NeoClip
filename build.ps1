@@ -72,7 +72,7 @@ try {
   }finally{$zip.Dispose()}
   # Previous inventories allow both legacy packages to upgrade to the same build.
   $patches=@(Get-ChildItem -LiteralPath tools -Filter '???-*.manifest' -File | Where-Object { $_.Name -match '^\d{3}-' } | Sort-Object Name | ForEach-Object { "/resource:$($_.FullName),Patch-$($_.BaseName)" })
-  & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /win32icon:build\NeoClip.ico /out:NeoClip_Setup.exe /resource:tools\revision.txt,Revision /reference:System.IO.Compression.dll "/resource:$dest,Payload" "/resource:$manifest,Inventory" "/resource:$previous,Previous" "/resource:src\kitxwa.inl,Kitxwa" @patches /reference:System.Drawing.dll tools\setupview.cs tools\setup.cs tools\package.cs
+  & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /win32icon:build\NeoClip.ico /out:NeoClip_Setup.exe /resource:tools\revision.txt,Revision /reference:System.IO.Compression.dll "/resource:$dest,Payload" "/resource:$manifest,Inventory" "/resource:$previous,Previous" "/resource:src\studio.inl,StudioMark" @patches /reference:System.Drawing.dll tools\setupview.cs tools\setup.cs tools\package.cs
   if($LASTEXITCODE){throw 'Setup build failed'}
  }
 } finally {Pop-Location}

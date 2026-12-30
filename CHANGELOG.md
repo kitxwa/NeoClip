@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 9 · Установщик / Installer
+
+В установщике и настройках теперь один логотип Kitxwa Studio. Нажмите на него, чтобы открыть [сайт студии](https://kitxwa.com/).
+
+The installer and Settings now share the same Kitxwa Studio logo. Click it to open the [studio website](https://kitxwa.com/).
+
 ## Ревизия 8 · Kitxwa Studio
 
 В шапке остались знак и переливающееся название NeoClip. Логотип Kitxwa Studio в настройках открывает [сайт студии](https://kitxwa.com/). Кнопка поддержки осталась отдельно.
