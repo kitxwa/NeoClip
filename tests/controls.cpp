@@ -50,7 +50,8 @@ int main(){
   auto esc=[&]{SendMessageW(h,WM_KEYDOWN,VK_ESCAPE,0);};
   check(std::wstring(a.projectURL(AuthorLink))==L"https://kitxwa.com/","homepage");
   for(int id:{AuthorCredit,AboutLink})check(std::wstring(a.projectURL(id))==L"https://kitxwa.com/support","support URL");
-  press(AuthorLink);check(a.tab==MainTab,"author link changed tabs");
+  {gd::Bitmap frame(W,H,PixelFormat32bppARGB);gd::Graphics g(&frame);a.paint(g,W,H);}
+  check(std::none_of(a.targets.begin(),a.targets.end(),[](auto &v){return v.id==AuthorLink;}),"hidden header link");
   for(int id:{SlideSystem,SlideVoice}){
    auto target=std::find_if(a.targets.begin(),a.targets.end(),[&](auto &v){return v.id==id;});
    check(target!=a.targets.end(),"missing mixer");
@@ -90,7 +91,9 @@ int main(){
   check(a.c.separate,"new frames by default");press(SeparateBtn);check(!a.c.separate,"full buffer");
   Preferences optOut;optOut.file=a.c.file;optOut.loadPrefs();check(!optOut.separate,"explicit full mode lost");
   press(SeparateBtn);
-  press(AdvancedPage);press(AuthorCredit);
+  press(AdvancedPage);press(AuthorLink);
+  check(a.tab==PrefsTab&&a.page==AdvancedPage,"studio link changed settings");
+  press(AuthorCredit);
   press(Method);press(Opt+1);check(a.c.method==1,"capture method");press(Method);press(Opt);
   for(int id:{Codecs,Adapters,RateBtn,Limit}){press(id);check(id==a.sheet,"technical panel");esc();}
   press(Limit);press(Opt+4);check(!a.c.automaticMemory,"fixed limit");

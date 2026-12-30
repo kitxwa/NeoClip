@@ -14,7 +14,7 @@ struct Surface {
  ComPtr<ID2D1RenderTarget> rt;
  ComPtr<ID2D1SolidColorBrush> brush;
  ComPtr<IDWriteInlineObject> ellipsis;
- ComPtr<ID2D1PathGeometry> credit[2];
+ ComPtr<ID2D1PathGeometry> studioMark;
  ComPtr<ID2D1LinearGradientBrush> wordBrush;
  DWORD wordAccent=0;
  ComPtr<ID2D1StrokeStyle> round;

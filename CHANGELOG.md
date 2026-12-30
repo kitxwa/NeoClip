@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 8 · Kitxwa Studio
+
+В шапке остались знак и переливающееся название NeoClip. Логотип Kitxwa Studio в настройках открывает [сайт студии](https://kitxwa.com/). Кнопка поддержки осталась отдельно.
+
+The header now centers the shimmering NeoClip name beside its icon. The Kitxwa Studio logo in Settings opens [the studio website](https://kitxwa.com/). The support button remains separate.
+
 ## Ревизия 7 · Поддержка проекта / Project support
 
 В настройках появилась кнопка «Поддержать проект». Подпись под названием по-прежнему открывает сайт автора.

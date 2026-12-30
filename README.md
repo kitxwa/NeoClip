@@ -10,7 +10,7 @@
 Включи повтор до игры. После удачного момента нажми <kbd>Alt</kbd> + <kbd>F10</kbd>.  
 Клип сохранится в MP4, а повтор продолжит работать.
 
-[Руководство](docs/guide.md) · [Сборка](#сборка) · [Проверки](TESTS.md) · [Kitxwa](https://kitxwa.com/)
+[Руководство](docs/guide.md) · [Сборка](#сборка) · [Проверки](TESTS.md) · [Kitxwa Studio](https://kitxwa.com/)
 
 ![Главное окно NeoClip в теме Ультрафиолет](docs/images/ultraviolet.png)
 
@@ -70,7 +70,11 @@ Select **English** in the installer or open **Settings → EN**. Use **Alt+F8** 
 
 Все компоненты уже в установщике. Выбери папку, отметь нужные параметры и нажми **Установить**. Интернет и отдельная установка OBS не нужны.
 
-Перед обновлением сохрани нужный повтор и выйди через трей. Установщик не подписан сертификатом Windows. Сверяй контрольную сумму с данными выпуска.
+Перед обновлением сохрани нужный повтор и выйди через трей. В [последнем выпуске](https://github.com/kitxwa/NeoClip/releases/latest) скачай `SHA256SUMS.txt` и сравни строку для установщика с результатом `Get-FileHash .\NeoClip_Setup.exe -Algorithm SHA256` в PowerShell.
+
+Установщик пока без подписи Windows Authenticode. При обновлении через приложение NeoClip проверяет подпись файла `stable.txt` и сверяет SHA-256 скачанного EXE.
+
+The installer has no Windows Authenticode signature. Check its SHA-256 against `SHA256SUMS.txt` in the same release. The in-app updater verifies the signed manifest and installer hash.
 
 ## Приватность
 

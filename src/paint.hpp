@@ -94,46 +94,40 @@ struct Canvas{
    gd::SolidBrush b{gd::Color(color)};g.FillPolygon(&b,poly,count);
   }
  }
- // Vector outlines from the author's Made-by-Kitxwa.svg. Each contour starts
- // with its ink index and point count. Coordinates are tenths of a viewBox unit.
- void signature(float x,float y,float width,DWORD caption,DWORD name){
+ // Kitxwa Studio outline, 4070 x 468. Each closed contour starts with its vertex count.
+ void studio(float x,float y,float width,DWORD color){
   static constexpr short data[]={
-#include "kitxwa.inl"
+#include "studio.inl"
   };
-  float scale=width/4840.f;
-  for(int ink=0;ink<2;ink++){
-   DWORD color=ink?name:caption;
-   gd::GraphicsPath cpu;
-   ComPtr<ID2D1GeometrySink> sink;
-   if(d&&!d->credit[ink]){
-    auto &geometry=d->credit[ink];
-    if(FAILED(d->factory->CreatePathGeometry(geometry.GetAddressOf()))||
-       FAILED(geometry->Open(sink.GetAddressOf()))){geometry.Reset();return;}
-   }
-   if(!d||sink){
-    for(size_t i=0;i<std::size(data);){
-     int group=data[i++],n=data[i++];
-     if(group==ink){
-      if(d)sink->BeginFigure({float(data[i]),float(data[i+1])},D2D1_FIGURE_BEGIN_FILLED);
-      else cpu.StartFigure();
-      for(int k=1;k<n;k++){
-       auto pt=data+i+2*k;
-       if(d)sink->AddLine({float(pt[0]),float(pt[1])});
-       else cpu.AddLine(x+pt[-2]*scale,y+pt[-1]*scale,x+pt[0]*scale,y+pt[1]*scale);
-      }
-      if(d)sink->EndFigure(D2D1_FIGURE_END_CLOSED);else cpu.CloseFigure();
-     }
-     i+=n*2;
-    }
-   }
-   if(d){
-    if(sink&&FAILED(sink->Close())){d->credit[ink].Reset();return;}
-    D2D1_MATRIX_3X2_F saved;d->rt->GetTransform(&saved);
-    d->rt->SetTransform(D2D1::Matrix3x2F(scale,0,0,scale,x,y)*saved);
-    d->rt->FillGeometry(d->credit[ink].Get(),d->ink(color));
-    d->rt->SetTransform(saved);
-   }else{gd::SolidBrush b{gd::Color(color)};g.FillPath(&b,&cpu);}
+  float scale=width/4070.f;
+  gd::GraphicsPath cpu;
+  ComPtr<ID2D1GeometrySink> sink;
+  if(d&&!d->studioMark){
+   auto &geometry=d->studioMark;
+   if(FAILED(d->factory->CreatePathGeometry(geometry.GetAddressOf()))||
+      FAILED(geometry->Open(sink.GetAddressOf()))){geometry.Reset();return;}
   }
+  if(!d||sink){
+   for(size_t i=0;i<std::size(data);){
+    int n=data[i++];
+    if(d)sink->BeginFigure({float(data[i]),float(data[i+1])},D2D1_FIGURE_BEGIN_FILLED);
+    else cpu.StartFigure();
+    for(int k=1;k<n;k++){
+     auto pt=data+i+2*k;
+     if(d)sink->AddLine({float(pt[0]),float(pt[1])});
+     else cpu.AddLine(x+pt[-2]*scale,y+pt[-1]*scale,x+pt[0]*scale,y+pt[1]*scale);
+    }
+    if(d)sink->EndFigure(D2D1_FIGURE_END_CLOSED);else cpu.CloseFigure();
+    i+=n*2;
+   }
+  }
+  if(d){
+   if(sink&&FAILED(sink->Close())){d->studioMark.Reset();return;}
+   D2D1_MATRIX_3X2_F saved;d->rt->GetTransform(&saved);
+   d->rt->SetTransform(D2D1::Matrix3x2F(scale,0,0,scale,x,y)*saved);
+   d->rt->FillGeometry(d->studioMark.Get(),d->ink(color));
+   d->rt->SetTransform(saved);
+  }else{gd::SolidBrush b{gd::Color(color)};g.FillPath(&b,&cpu);}
  }
  void wordmark(float x,float y,float size,float phase){
   const float span=size*5.25f,origin=x-span*phase;

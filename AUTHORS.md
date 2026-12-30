@@ -3,7 +3,7 @@
 **[Kitxwa](https://kitxwa.com/)**
 Автор и разработчик NeoClip. © 2026 Kitxwa
 
-Подпись «made by kitxwa» в NeoClip и установщике открывает сайт разработчика. Данные об авторе также указаны в свойствах исполняемых файлов.
+Логотип Kitxwa Studio в настройках NeoClip и подпись автора в установщике открывают [kitxwa.com](https://kitxwa.com/). Данные об авторе также указаны в свойствах исполняемых файлов.
 
 [Поддержать проект / Support the project](https://kitxwa.com/support)
 

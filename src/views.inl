@@ -39,7 +39,7 @@
   p.rect(0,0,W,72,0,rail);
   p.glow(92,30,145,73,keyColor(),.085f);
   p.line(0,72,W,72,tint(border,bg,.31f));
-  p.logo(32,16,1.27f,accent);p.wordmark(84,3,28,motion.allowed?float(fmod(motion.now,8400.)/8400.):0);
+  p.logo(32,16,1.27f,accent);p.wordmark(84,15,28,motion.allowed?float(fmod(motion.now,8400.)/8400.):0);
   const int ids[]={MainTab,FilesTab,PrefsTab};
   constexpr wchar_t icons[]={0xe7f4,0xe8b2,0xe713};
   const wchar_t* labels[]={ncLang::pick(L"Запись",L"Recording"),ncLang::pick(L"Клипы",L"Clips"),ncLang::pick(L"Настройки",L"Settings")};
@@ -59,11 +59,6 @@
    p.icon(icons[j],left[j]+30,y,tint(tint(muted,white,a),tint(accent,white,.43f),b),18);
    p.txt(labels[j],left[j]+49,y-20,width[j]-55,40,17,tint(tint(muted,white,a),white,b),0,true);
   }
-  hit(AuthorLink,78,40,107,26);
-  float by=focus(AuthorLink);
-  if(by>.001f)p.glow(127,50,48,16,accent,.13f*by);
-  p.signature(85,45,77,tint(muted,white,by),tint(tint(muted,white,.32f),accent,by));
-  p.icon(0xe8a7,172+by,51-by,tint(muted,accent,by),9);
   float k=focus(QuickBtn),dy=pressed(QuickBtn)*1.5f;
   auto shortcut=key(5);
   int extra=std::clamp(int(shortcut.size())*7-42,0,66);
@@ -110,7 +105,7 @@
    p.txt(i?L"EN":L"RU",x,111,49,30,15,tint(muted,white,on),1,true);
    hit(id,x,108,49,36);
   }
-  int y=166;
+  int y=161;
   bool advanced=page==AdvancedPage||page==GeneralPage||page==FpsPage||page==ReplayPage;
   for(auto [id,label,ico]:std::initializer_list<std::tuple<int,const wchar_t*,wchar_t>>{
     {VideoPage,ncLang::pick(L"Основные",L"General"),0xe713},{AudioPage,ncLang::pick(L"Звук",L"Audio"),0xe767},{KeysPage,ncLang::pick(L"Горячие клавиши",L"Hotkeys"),0xe765},
@@ -125,7 +120,7 @@
    }
    p.rect(94,y,299,52,12,opacity(accent,.08f*a));
    p.icon(ico,121,y+26,tint(ink,accent,b),20);
-   p.txt(label,152,y,237,52,18,ink,0,true);hit(id,94,y,299,52);y+=59;
+   p.txt(label,152,y,237,52,18,ink,0,true);hit(id,94,y,299,52);y+=55;
   }
   if(advanced){
    int ids[]={AdvancedPage,FpsPage,ReplayPage,GeneralPage};
@@ -138,8 +133,14 @@
    }
   }
   bool frozen=(locked()&&page!=KeysPage&&page!=ThemePage&&page!=GeneralPage&&page!=FpsPage);
+  p.line(109,502,388,502,border);
+  float by=focus(AuthorLink);
+  hit(AuthorLink,100,508,293,42);
+  p.rect(100,508,293,42,10,opacity(accent,.08f*by));
+  p.txt(ncLang::pick(L"Сделано",L"Made by"),109,508,76,42,15,tint(muted,white,by));
+  p.studio(182,520,155,tint(tint(muted,white,.70f),accent,by));
+  p.icon(0xe8a7,357+by,529-by,tint(muted,accent,by),13);
   if(page!=GeneralPage){
-   p.line(116,546,396,546,border);
    supportButton(p,109,558);
    p.txt(L"1.0",316,562,72,35,16,muted,2);
   }

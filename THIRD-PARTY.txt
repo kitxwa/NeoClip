@@ -13,8 +13,8 @@ source/tools/notices in the installation or tools/notices in the repository.
 The offline installer contains the NeoClip sources and 66 runtime files
 from the OBS Studio Windows distribution (tools/obs31.manifest).
 
-Corresponding source for NeoClip 1.0 r7, including build scripts and patches:
-https://github.com/kitxwa/NeoClip/releases/tag/v1.0
+Corresponding source for NeoClip 1.0 r8, including build scripts and patches:
+https://github.com/kitxwa/NeoClip/releases/tag/v1.0-r8
 NeoClip-source-1.0.zip and NeoClip-dependencies-1.0.zip (see INDEX.txt).
 If redistributing the installer, provide corresponding source and notices.
 

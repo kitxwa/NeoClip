@@ -108,7 +108,7 @@ int main(){
    if(i==17){a.tab=PrefsTab;a.page=KeysPage;a.fallback[5]=true;}
    check(a.surface.start(nullptr,W,H,bitmap.Get()),"D2D init failed");auto save=g.Save();a.paint(g,W,H,&a.surface);g.Restore(save);check(a.surface.end(),"D2D paint failed");
    if(i==0){
-    WICRect title{84,5,111,32};
+    WICRect title{84,18,111,36};
     std::vector<BYTE> px(title.Width*title.Height*4);
     check(SUCCEEDED(bitmap->CopyPixels(&title,title.Width*4,UINT(px.size()),px.data())),"title pixels");
     int lilac=0;
@@ -133,6 +133,10 @@ int main(){
     check(a.at(1120,372)==BufBtn&&a.at(578,119)==PreviewSetting,"replay and preview switches");
    }
    if(i==1)check(a.at(809,116)==SortClips&&a.at(52,176)==PickFile&&a.at(181,226)==EditBtn&&a.at(370,344)==ShareBtn,"gallery");
+   if(a.tab==PrefsTab&&!a.sheet){
+    check(a.at(155,529)==AuthorLink&&a.at(310,529)==AuthorLink,"studio logo and arrow");
+    if(a.page!=GeneralPage)check(a.at(140,578)==AuthorCredit,"independent support button");
+   }
    if(i==4)check(a.at(1130,175)==ResBtn&&a.at(1055,501)==DurBtn,"capture options");
    if(i==5)check(a.at(481,296)==ThemeFirst&&a.at(1040,520)==ScaleUI,"appearance");
    if(i==7)check(a.at(711,457)==MicMono,"translated microphone control");
