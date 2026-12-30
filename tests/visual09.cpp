@@ -134,8 +134,9 @@ int main(){
    }
    if(i==1)check(a.at(809,116)==SortClips&&a.at(52,176)==PickFile&&a.at(181,226)==EditBtn&&a.at(370,344)==ShareBtn,"gallery");
    if(a.tab==PrefsTab&&!a.sheet){
-    check(a.at(155,529)==AuthorLink&&a.at(310,529)==AuthorLink,"studio logo and arrow");
-    if(a.page!=GeneralPage)check(a.at(140,578)==AuthorCredit,"independent support button");
+    check(a.at(70,632)==AuthorLink&&a.at(203,632)==AuthorLink,"studio credit and mark");
+    check(a.at(246,632)==AuthorCredit&&a.at(329,632)==AuthorCredit,"support icon and label");
+    check(!a.at(223,632)&&!a.at(155,529)&&!a.at(140,578),"stale or overlapping footer target");
    }
    if(i==4)check(a.at(1130,175)==ResBtn&&a.at(1055,501)==DurBtn,"capture options");
    if(i==5)check(a.at(481,296)==ThemeFirst&&a.at(1040,520)==ScaleUI,"appearance");

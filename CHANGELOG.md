@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 10 · Настройки / Settings
+
+Подпись Kitxwa Studio и ссылка «Поддержать» теперь занимают одну строку внизу боковой панели. Статус и версия видны над ней.
+
+Kitxwa Studio and Support now share a single row at the bottom of the sidebar. The status and version sit just above it.
+
 ## Ревизия 9 · Установщик / Installer
 
 В установщике и настройках теперь один логотип Kitxwa Studio. Нажмите на него, чтобы открыть [сайт студии](https://kitxwa.com/).

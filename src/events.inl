@@ -55,7 +55,7 @@
    case SystemBtn:case PreviewSetting:case FpsOverlay:case ReduceMotion:
    case SourceBtn:case SortClips:case SearchFiles:case FilterAll:case FilterReplays:case FilterRecords:
    case ShareChosen:case EditCopy:case EditSave:case OpenFolder:case AuthorLink:case AuthorCredit:
-   case AboutLink:case DurBtn:case ResBtn:case FpsBtn:case Quality:case ScaleUI:case ShowSample:cue();break;
+   case DurBtn:case ResBtn:case FpsBtn:case Quality:case ScaleUI:case ShowSample:cue();break;
    default:
     if((id>=ThemeFirst&&id<ThemeFirst+7)||(id>=ShareBtn&&id<ShareBtn+6))cue();
     break;
@@ -75,7 +75,7 @@
    cue();redraw();return;
   }
   if(id==SortClips){openSheet(id);return;}
-  if(id==AuthorLink||id==AuthorCredit||id==AboutLink){
+  if(id==AuthorLink||id==AuthorCredit){
    if(!testing&&(INT_PTR)ShellExecuteW(h,L"open",projectURL(id),nullptr,nullptr,SW_SHOWNORMAL)<=32)
     notify(std::wstring(ncLang::pick(L"Откройте в браузере ",L"Open in your browser "))+projectURL(id),true);
    return;

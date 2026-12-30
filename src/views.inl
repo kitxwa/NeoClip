@@ -27,14 +27,6 @@
   p.fade(x+w-52,y+4,52,27,13.5f,tint(tint(0xff454557,0xff61616a,a),tint(accent,white,.10f*a),b),tint(0xff444451,violet()?0xff7436ef:tint(accent,rail,.26f),b),25);
   p.circle(x+w-38+24*b,y+18.5,11,opacity(black,.20f));p.circle(x+w-38+24*b,y+17.5,10.5f+.5f*a-d,white);
  }
- void supportButton(Canvas&p,int x,int y,int id=AuthorCredit){
-  float t=motion.value(id,hover(id)?1.f:0.f,150);
-  hit(id,x,y,192,42);
-  p.rect(x,y,192,42,10,opacity(accent,.09f+.1f*t));
-  p.icon(0xeb51,x+17,y+21,tint(accent,white,t),15);
-  p.txt(ncLang::pick(L"Поддержать проект",L"Support the project"),x+31,y,137,42,14,tint(white,accent,t),0,true);
-  p.icon(0xe8a7,x+175+t*2,y+21-t*2,tint(muted,accent,t),12);
- }
  void top(Canvas&p){
   p.rect(0,0,W,72,0,rail);
   p.glow(92,30,145,73,keyColor(),.085f);
@@ -133,19 +125,21 @@
    }
   }
   bool frozen=(locked()&&page!=KeysPage&&page!=ThemePage&&page!=GeneralPage&&page!=FpsPage);
-  p.line(109,502,388,502,border);
-  float by=focus(AuthorLink);
-  hit(AuthorLink,100,508,293,42);
-  p.rect(100,508,293,42,10,opacity(accent,.08f*by));
-  p.txt(ncLang::pick(L"Сделано",L"Made by"),109,508,76,42,15,tint(muted,white,by));
-  p.studio(182,520,155,tint(tint(muted,white,.70f),accent,by));
-  p.icon(0xe8a7,357+by,529-by,tint(muted,accent,by),13);
-  if(page!=GeneralPage){
-   supportButton(p,109,558);
-   p.txt(L"1.0",316,562,72,35,16,muted,2);
-  }
-  p.icon(frozen?0xe72e:0xe73e,122,632,frozen?muted:green,16);
-  p.txt(frozen?ncLang::pick(L"Захват активен",L"Capture active"):ncLang::pick(L"Сохранено",L"Saved"),142,612,232,40,15,muted);
+  // Keep the status readable. Secondary links share one quiet row at the bottom.
+  DWORD subtle=tint(muted,rail,.23f);
+  p.icon(frozen?0xe72e:0xe73e,117,578,frozen?muted:green,15);
+  p.txt(frozen?ncLang::pick(L"Захват активен",L"Capture active"):ncLang::pick(L"Сохранено",L"Saved"),135,560,196,36,14,muted);
+  p.txt(L"1.0",336,560,44,36,12,subtle,2);
+  p.line(109,602,380,602,border);
+  float by=focus(AuthorLink),support=focus(AuthorCredit);
+  hit(AuthorLink,100,613,163,38);
+  p.rect(100,613,163,38,8,opacity(accent,.07f*by));
+  p.txt(ncLang::pick(L"Сделано",L"Made by"),109,613,53,38,12,tint(subtle,white,by));
+  p.studio(165,627,88,tint(subtle,accent,by));
+  hit(AuthorCredit,275,613,114,38);
+  p.rect(275,613,114,38,8,opacity(accent,.07f*support));
+  p.icon(0xeb51,292,632,tint(subtle,accent,support),13);
+  p.txt(ncLang::pick(L"Поддержать",L"Support"),305,613,75,38,12,tint(subtle,white,support));
   auto heading=[&](int y,wchar_t icon,const wchar_t* name){
    p.rect(445,y,36,36,10,opacity(accent,.13f));
    p.icon(icon,463,y+18,accent,19);
@@ -218,8 +212,8 @@
    toggle(p,ToggleTray,ncLang::pick(L"Сворачивать в трей при входе в Windows",L"Minimize to tray at sign-in"),284,277,658,c.startHidden,true,0xe8a7);
    p.line(284,334,943,334,border);
    toggle(p,AutoUpdates,ncLang::pick(L"Автообновление при выходе",L"Auto-update on exit"),284,346,658,c.autoUpdates,true,0xe895);
-   p.txt(L"NeoClip   1.0",284,403,260,36,19,accent,0,true);supportButton(p,751,400,AboutLink);
-   button(p,CheckUpdate,updating?ncLang::pick(L"Проверяю…",L"Checking…"):updateReady?ncLang::pick(L"Обновить и выйти",L"Update and exit"):ncLang::pick(L"Проверить обновления",L"Check for updates"),470,400,272,42,false,canUpdate()&&!updating);
+   p.txt(L"NeoClip   1.0",284,403,260,36,19,accent,0,true);
+   button(p,CheckUpdate,updating?ncLang::pick(L"Проверяю…",L"Checking…"):updateReady?ncLang::pick(L"Обновить и выйти",L"Update and exit"):ncLang::pick(L"Проверить обновления",L"Check for updates"),671,400,272,42,false,canUpdate()&&!updating);
    toggle(p,QuietAlert,ncLang::pick(L"Предупреждать, если долго нет звука",L"Warn about prolonged silence"),284,459,658,c.audioWarnings,true,0xe7f4);
    toggle(p,PreviewSetting,ncLang::pick(L"Предпросмотр на главной",L"Home screen preview"),284,511,658,c.preview,true,0xe7f4);
    toggle(p,CapturePrivacy,ncLang::pick(L"Скрывать NeoClip и Alt+Z на видео и снимках",L"Hide NeoClip and Alt+Z from capture"),284,563,658,c.hideCapture,true,0xe7f4);
