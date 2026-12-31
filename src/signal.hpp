@@ -1,8 +1,10 @@
 #include "language.hpp"
 #pragma once
-enum class Signal { Text, Replay, Recording, Recorded, MicOn, MicOff, BufferOn, BufferOff };
+enum class Signal { Text, Replay, Recording, Recorded, MicOn, MicOff, BufferOn, BufferOff, Saving, ReplayFailed };
 inline const wchar_t* caption(Signal kind){
  switch(kind){
+  case Signal::Saving:return ncLang::pick(L"Сохраняю повтор…",L"Saving replay…");
+  case Signal::ReplayFailed:return ncLang::pick(L"Ошибка сохранения",L"Could not save replay");
   case Signal::Recording:return ncLang::pick(L"Запись началась",L"Recording started");
   case Signal::Recorded:return ncLang::pick(L"Запись сохранена",L"Recording saved");
   case Signal::MicOn:return ncLang::pick(L"Микрофон включён",L"Microphone on");

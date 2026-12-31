@@ -5,6 +5,7 @@
 #include "telemetry.hpp"
 #include "interval.hpp"
 #include <thread>
+#include <condition_variable>
 #include <array>
 #include <iomanip>
 #include <sstream>
@@ -150,7 +151,14 @@ struct Capture {
  std::atomic<bool> saved=false;
  bool saving=false;
  uint32_t firstFrame=0,firstLag=0;
- static void onSaved(P self,Call*){static_cast<Capture*>(self)->saved=true;}
+ // The owner outlives Capture. Wake the worker when the muxer finishes.
+ std::condition_variable* saveWake=nullptr;
+ static void onSaved(P self,Call*){
+  auto cap=static_cast<Capture*>(self);
+  auto wake=cap->saveWake;
+  cap->saved=true;
+  if(wake)wake->notify_one();
+ }
  bool replay()const{return buf&&obs_output_active(buf);}
  bool recording()const{return rec&&obs_output_active(rec);}
  bool live()const{return replay()||recording();}
@@ -186,10 +194,12 @@ struct Capture {
   auto s=obs_source_create_private(kind,label,d.p);
   check(s,ncLang::pick("Не удалось открыть аудиоустройство","Could not open audio device"));if(microphone&&cfg.startMuted)obs_source_set_muted(s,true);route(s,microphone,gain,slot);return s;
  }
- void validateStorage()const {
+ uintmax_t validateStorage()const {
   check(!cfg.folder.empty() && cfg.folder.is_absolute(),ncLang::pick("Выберите папку для клипов","Choose a clips folder"));
   fs::create_directories(cfg.folder);
-  check(fs::space(cfg.folder).available>uint64_t(150)*1024*1024,ncLang::pick("Недостаточно места в папке клипов","Not enough space in the clips folder"));
+  const auto available=fs::space(cfg.folder).available;
+  check(available>uint64_t(150)*1024*1024,ncLang::pick("Недостаточно места в папке клипов","Not enough space in the clips folder"));
+  return available;
  }
  void prepare(const Config &conf){
   if(live())return;
@@ -332,13 +342,13 @@ struct Capture {
   if(cfg.separate&&!lastCut.samples.empty())
    check(obs_output_get_total_frames(buf)-lastCut.counter>=std::max(2,cfg.fps/10),ncLang::pick("Дождитесь новых кадров","Wait for new frames"));
   check(obs_output_get_total_frames(buf)>0,ncLang::pick("Буфер заполняется","Filling buffer"));
-  validateStorage();
+  const auto available=validateStorage();
   auto temp=age(),tail=std::min(temp,double(requestedSpan));
   if(temp+1<requestedSpan&&(!cfg.separate||lastCut.samples.empty()))tail=0;
   if(cfg.separate&&!lastCut.samples.empty())
    tail=std::min(tail,1.+std::max(0.,double(obs_output_get_total_frames(buf)-lastCut.counter)/cfg.fps));
   auto bytes=uint64_t((temp+tail)*(cfg.bitrate*1000+cfg.tracks()*Config::audioKbps+100)*140);
-  check(fs::space(cfg.folder).available>bytes+32000000,ncLang::pick("Мало места для сохранения повтора","Not enough space to save replay"));
+  check(available>bytes+32000000,ncLang::pick("Мало места для сохранения повтора","Not enough space to save replay"));
   requestStamp=stamp();
   Call c; saved=false;savedFrame=obs_output_get_total_frames(buf);
   bool ok=proc_handler_call(obs_output_get_proc_handler(buf),"save",&c);bfree(c.data);

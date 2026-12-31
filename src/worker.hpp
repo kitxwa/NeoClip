@@ -24,12 +24,13 @@ class Worker {
  void publish(const State &s){
   std::lock_guard lock(mu);shared=s;
   // A poll can finish after the UI enqueued another capture command.
+  shared.saving|=std::any_of(tasks.begin(),tasks.end(),[](auto&v){return v.first==SaveClip;});
   shared.busy|=std::any_of(tasks.begin(),tasks.end(),[](auto&v){return v.first!=SetGain;});
  }
  void run(){
   try{
    Core core;core.init();
-   Capture cap;State st;st.ready=true;publish(st);
+   Capture cap;cap.saveWake=&cv;State st;st.ready=true;publish(st);
    steady_clock::time_point start{},lost{};bool quitting=false,attempted=false;
    steady_clock::time_point advancing{},nextTry{};int encoded=-1;
    bool requested=false;Config resume;ULONGLONG saveTime=0;
@@ -39,19 +40,20 @@ class Worker {
      try{cap.stopRecord();studio::remember(cap.latest,cap.cfg.names());st.last=cap.latest;st.audioCount=cap.latestInfo.audio;}
      catch(...){reason+=ncLang::pick(L" Проверьте файл записи.",L" Check the recording file.");}
     }
+    bool interrupted=cap.saving;
     cap.clear();encoded=-1;lost={};
     if(wasRecording)reason+=ncLang::pick(L" Запись остановлена.",L" Recording stopped.");
     if(requested){
      nextTry=steady_clock::now()+seconds(3);
      reason+=ncLang::pick(L" Повтор включён, жду источник.",L" Replay on, waiting for source.");
     }
-    announce(reason,true);
+    announce(reason,true,{},interrupted?Signal::ReplayFailed:Signal::Text);
    };
    while(true){
     std::pair<Job,Config> task{};
     {
      std::unique_lock lock(mu);
-     auto ready=[&]{return !tasks.empty();};
+     auto ready=[&]{return !tasks.empty()||(cap.saving&&cap.saved.load());};
      if(!cap.live()&&!requested&&!quitting)cv.wait(lock,ready);
      else cv.wait_for(lock,milliseconds(cap.saving?55:background?185:90),ready);
      if(!tasks.empty()){task=tasks.front();tasks.pop_front();if(task.first!=SetGain)shared.busy=true;}
@@ -59,7 +61,7 @@ class Worker {
     try{
      if(task.first==CloseApp)quitting=true;
      try{if(cap.poll()){studio::remember(cap.latest,cap.cfg.names());st.last=cap.latest;st.audioCount=cap.latestInfo.audio;announce(st.last.filename().wstring(),false,cap.latestInfo,Signal::Replay,saveTime);}}
-     catch(const std::exception&e){announce(wide(e.what()),true);}
+     catch(const std::exception&e){announce(wide(e.what()),true,{},Signal::ReplayFailed);}
      if(quitting&&!cap.saving){
       if(cap.recording()){cap.stopRecord();studio::remember(cap.latest,cap.cfg.names());}
       cap.clear();break;
@@ -144,7 +146,7 @@ class Worker {
        if(ec||space.available<150ull*1024*1024){cap.stopRecord();throw std::runtime_error(ncLang::pick("Запись остановлена. Проверьте свободное место","Recording stopped. Check disk space"));}
       }
      }
-    }catch(const std::exception&e){announce(wide(e.what()),true);}
+    }catch(const std::exception&e){announce(wide(e.what()),true,{},task.first==SaveClip?Signal::ReplayFailed:Signal::Text);}
     st.buffer=requested;st.waiting=requested&&!cap.replay();st.record=cap.recording();st.recordingPath=st.record?cap.current:fs::path{};st.saving=cap.saving;
     st.busy=quitting;st.source=cap.sourceReady();st.encoder=cap.cfg.encoder;st.method=cap.cfg.method;
     st.age=cap.replay()?cap.age():0;
@@ -163,7 +165,7 @@ class Worker {
     publish(st);
    }
   }catch(const std::exception&e){
-   State st;st.status=wide(e.what());publish(st);announce(st.status,true);
+   State st;st.status=wide(e.what());publish(st);announce(st.status,true,{},Signal::ReplayFailed);
    std::unique_lock lock(mu);cv.wait(lock,[&]{return exiting;});
   }
   PostMessageW(h,FINISH,0,0);
@@ -172,18 +174,20 @@ public:
  std::atomic<bool> background{false};
  void open(HWND wnd){h=wnd;thread=std::thread([this]{run();});}
  State snapshot(){std::lock_guard lock(mu);return shared;}
- void send(Job job,const Config&c){
-  std::lock_guard lock(mu);if(exiting)return;
+ bool send(Job job,const Config&c){
+  std::lock_guard lock(mu);if(exiting)return false;
   if(job==CloseApp)exiting=true;
-  else if(!shared.ready)return;
+  else if(!shared.ready)return false;
   else if(job==SetGain){
    // A volume drag must not consume the next record or save shortcut.
-   if(!tasks.empty()&&tasks.back().first==SetGain){tasks.back().second=c;return;}
-  }else if(shared.busy){
-   if(job!=SaveClip||!shared.buffer||shared.saving||
-      std::any_of(tasks.begin(),tasks.end(),[](auto&v){return v.first==SaveClip;}))return;
-  }
-  tasks.emplace_back(job,c);if(job!=SetGain)shared.busy=true;cv.notify_one();
+   if(!tasks.empty()&&tasks.back().first==SetGain){tasks.back().second=c;return true;}
+  }else if(job==SaveClip){
+   if(!shared.buffer||shared.waiting||shared.saving)return false;
+  }else if(shared.busy)return false;
+  tasks.emplace_back(job,c);
+  if(job==SaveClip)shared.saving=true;
+  if(job!=SetGain)shared.busy=true;
+  cv.notify_one();return true;
  }
  ~Worker(){if(thread.joinable()){send(CloseApp,{});thread.join();}}
 };

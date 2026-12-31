@@ -180,11 +180,14 @@ struct App{
    label=label.empty()?text:text+L"   ·   "+label;
   }else if(label.empty())label=caption(kind);
   problem=false;message=label;until=GetTickCount64()+2700;redraw();
-  if(!c.notifications||leaving)return;
+  if(!c.notifications||leaving){
+   if(kind==Signal::Replay&&toast.kind==Signal::Saving)toast.close();
+   return;
+  }
   auto mon=c.byWindow||!live()?MonitorFromWindow(GetForegroundWindow(),MONITOR_DEFAULTTOPRIMARY):
     MonitorFromPoint({c.monitor.x+1,c.monitor.y+1},MONITOR_DEFAULTTOPRIMARY);
   wstring detail;
-  if(kind==Signal::Recorded||kind==Signal::Replay){
+  if(kind==Signal::Saving||kind==Signal::Recorded||kind==Signal::Replay){
    detail=saveDetails(media.seconds,c.fps,media.audio);
   }else if(kind==Signal::Recording){
    detail=(c.height?num(c.height)+L"p":ncLang::pick(L"Исходное",L"Original"))+L"   /   "+num(c.fps)+L" FPS   /   "+(c.mic&&(!live()||!s.muted)?ncLang::pick(L"С микрофоном",L"With microphone"):ncLang::pick(L"Без микрофона",L"Without microphone"));
@@ -192,10 +195,13 @@ struct App{
    detail=key(1).empty()?ncLang::pick(L"Работает в фоне",L"Running in the background"):ncLang::pick(L"Сохранить повтор   ·   ",L"Save replay   ·   ")+key(1);
   }else if(kind==Signal::BufferOff)detail=ncLang::pick(L"Сохранение повторов отключено",L"Replay saving is off");
   else detail=live()?(kind==Signal::MicOn?ncLang::pick(L"Голос попадёт в видео",L"Your voice will be recorded"):ncLang::pick(L"Голос не записывается",L"Voice recording is off")):ncLang::pick(L"Для следующей записи и повтора",L"For the next recording and replay");
-  if(!toast.show(mon,detail,kind,motion.allowed)){toast.close();notify(label);return;}
-  notificationCue(kind);
+  if(!toast.show(mon,detail,kind,motion.allowed,c.theme)){
+   toast.close();if(kind!=Signal::Saving)notify(label);return;
+  }
+  if(kind!=Signal::Saving)notificationCue(kind);
  }
  void savedNotice(const Notice& n){
+  if(n.signal==Signal::ReplayFailed&&toast.kind==Signal::Saving)toast.close();
   if(n.problem||n.signal==Signal::Text){notify(n.message,n.problem);return;}
 
   statusNotice(n.signal,n.replay,n.message);
@@ -324,7 +330,9 @@ struct App{
   if(!s.ready||leaving||(s.busy&&job!=SaveClip))return;
   if(s.waiting&&job!=ToggleBuffer){notify(ncLang::pick(L"Ожидание источника. Повтор возобновится автоматически.",L"Waiting for source. Replay will resume automatically."));return;}
   if(!live()&&job==ToggleMic){if(!(c.sound&&c.notifications))cue();c.mic=!c.mic;statusNotice(c.mic?Signal::MicOn:Signal::MicOff);savePrefs();return;}
-  if(job==SaveClip&&s.saving){notify(ncLang::pick(L"Предыдущий повтор ещё сохраняется",L"Still saving the previous replay"));return;}
+  if(job==SaveClip&&s.saving&&worker.snapshot().saving){
+   if(toast.kind==Signal::Saving&&toast.win&&IsWindowVisible(toast.win))return;
+   notify(ncLang::pick(L"Предыдущий повтор ещё сохраняется",L"Still saving the previous replay"));return;}
   if(job==SaveClip&&!s.buffer){notify(ncLang::pick(L"Сначала включите повтор",L"Turn on replay first"));return;}
   if(job==ToggleBuffer||job==ToggleRecording){
    if(!live()&&c.byWindow&&c.window.empty()){notify(ncLang::pick(L"Выберите окно игры или приложения",L"Select a game or app window"),true);return;}
@@ -334,7 +342,11 @@ struct App{
   if(tickMs!=105&&SetTimer(h,1,105,nullptr))tickMs=105;
   if((job==ToggleBuffer||job==ToggleRecording)&&!c.cuesDuringCapture)feedback.cancel();
   else if(!(c.sound&&c.notifications)&&(job==ToggleRecording||job==ToggleBuffer||job==ToggleMic||job==SaveClip))cue(buttonTone(job));
-  worker.send(job,c);s=worker.snapshot();redraw();
+  const bool accepted=worker.send(job,c);
+  s=worker.snapshot();
+  // Acknowledge a queued request now. Only the verified MP4 earns a check mark.
+  if(job==SaveClip&&accepted)statusNotice(Signal::Saving);
+  redraw();
  }
  void hit(int id,float x,float y,float w,float h){targets.push_back({id,x,y,w,h});}
  int at(int x,int y){float a=(x-ox)/scale,b=(y-oy)/scale;for(auto&r:targets)if(a>=r.x&&a<r.x+r.w&&b>=r.y&&b<r.y+r.h)return r.id;return 0;}

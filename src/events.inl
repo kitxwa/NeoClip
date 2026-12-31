@@ -140,7 +140,7 @@
    offset=std::max(0,offset+(id==Prev?-6:6));redraw();return;
   }
   if(id==CopyStats){diagnostic();return;}
-  if(id==TestToast){if(!toast.show(MonitorFromWindow(h,MONITOR_DEFAULTTOPRIMARY),ncLang::pick(L"Пример   ·   ",L"Sample   ·   ")+clipTime(7.5)+L"   ·   "+num(c.fps)+L" FPS",Signal::Replay,motion.allowed))notify(ncLang::pick(L"Оверлей недоступен",L"Overlay unavailable"),true);return;}
+  if(id==TestToast){if(!toast.show(MonitorFromWindow(h,MONITOR_DEFAULTTOPRIMARY),ncLang::pick(L"Пример   ·   ",L"Sample   ·   ")+clipTime(7.5)+L"   ·   "+num(c.fps)+L" FPS",Signal::Replay,motion.allowed,c.theme))notify(ncLang::pick(L"Оверлей недоступен",L"Overlay unavailable"),true);return;}
   if(id==MicBtn){command(ToggleMic);return;}
   if(id==ScaleUI){openSheet(id);return;}
   if(id==CapturePrivacy){c.hideCapture=!c.hideCapture;refreshPrivacy();savePrefs();return;}
@@ -393,7 +393,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int){
    {gd::Graphics g(&mini);app.s.record=false;app.s.buffer=app.s.source=true;app.paintQuick(g);}
    mini.Save((home()/L"../../../build/quick.png").c_str(),&png,nullptr);
    gd::Bitmap preview(ReplayToast::width,ReplayToast::height,PixelFormat32bppARGB);
-   {gd::Graphics g(&preview);g.Clear(gd::Color(bg));ReplayToast::render(g,1,.75f,saveDetails(7.5,60,2));}
+   {gd::Graphics g(&preview);g.Clear(gd::Color(bg));ReplayToast::render(g,1,.75f,saveDetails(7.5,60,2),Signal::Replay,app.c.theme);}
    preview.Save((home()/L"../../../build/toast.png").c_str(),&png,nullptr);
   }else{
    app.testing=wstring(args)==L"--check";

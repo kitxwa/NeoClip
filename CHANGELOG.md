@@ -1,5 +1,11 @@
 # NeoClip 1.0 · Windows x64
 
+## Ревизия 11 · Мгновенный отклик на Alt+F10 / Replay feedback
+
+После Alt+F10, нажатия «Сохранить повтор» или сохранения через Alt+Z сразу появляется «Сохраняю повтор…». Когда файл готов и проверен, в том же окне появляются галочка и длительность клипа. Логотип и анимация используют выбранную тему, включая «Титан».
+
+Alt+F10, Save replay and the Alt+Z panel now show “Saving replay…” as soon as the request is accepted. The same notification shows a check mark and clip duration after the MP4 is verified. The logo and animation follow the selected theme, including Titanium.
+
 ## Ревизия 10 · Настройки / Settings
 
 Подпись Kitxwa Studio и ссылка «Поддержать» теперь занимают одну строку внизу боковой панели. Статус и версия видны над ней.
